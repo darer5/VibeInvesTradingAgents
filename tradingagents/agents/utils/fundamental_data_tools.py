@@ -75,3 +75,20 @@ def get_income_statement(
         str: A formatted report containing income statement data
     """
     return route_to_vendor("get_income_statement", ticker, freq, curr_date)
+
+
+@tool
+def get_financial_health_snapshot(
+    ticker: Annotated[str, "ticker symbol"],
+    curr_date: Annotated[str, "current date you are trading at, yyyy-mm-dd"],
+) -> str:
+    """
+    Get a comprehensive financial health diagnosis (DuPont Analysis, FCF, Growth CAGR, and Risk Detection).
+    Use this tool FIRST for fundamental analysis to understand the business quality and financial risks.
+    Args:
+        ticker (str): Ticker symbol of the company, e.g. 600519
+        curr_date (str): Current date you are trading at, yyyy-mm-dd
+    Returns:
+        str: A structured diagnostic report with qualitative signals.
+    """
+    return route_to_vendor("get_financial_health_snapshot", ticker, curr_date)

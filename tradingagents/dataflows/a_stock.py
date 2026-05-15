@@ -1090,6 +1090,99 @@ def get_income_statement(
         return f"Error retrieving income statement for {code}: {str(e)}"
 
 
+def get_financial_health_snapshot(
+    symbol: Annotated[str, "A-stock code"],
+    curr_date: Annotated[str, "Current trading date, YYYY-mm-dd"],
+) -> str:
+    """Get a comprehensive financial health diagnosis (DuPont, FCF, Growth, Risks)."""
+    code = _normalize_ticker(symbol)
+    
+    try:
+        # Fetch data for the last few years (annual frequency is better for long-term health)
+        income_df = _get_financial_report_sina(code, "利润表", "annual", curr_date)
+        balance_df = _get_financial_report_sina(code, "资产负债表", "annual", curr_date)
+        cashflow_df = _get_financial_report_sina(code, "现金流量表", "annual", curr_date)
+        
+        if income_df.empty or balance_df.empty or cashflow_df.empty:
+            return f"Insufficient financial report data for {code} to perform full diagnosis."
+
+        # Sort by report date descending
+        income_df = income_df.sort_values("报告日", ascending=False)
+        balance_df = balance_df.sort_values("报告日", ascending=False)
+        cashflow_df = cashflow_df.sort_values("报告日", ascending=False)
+
+        latest_income = income_df.iloc[0]
+        latest_balance = balance_df.iloc[0]
+        latest_cash = cashflow_df.iloc[0]
+        
+        # 1. DuPont Analysis (ROE = Net Margin * Asset Turnover * Equity Multiplier)
+        revenue = float(latest_income.get("营业收入", latest_income.get("营业总收入", 0)))
+        net_profit = float(latest_income.get("归属于母公司所有者的净利润", latest_income.get("净利润", 0)))
+        total_assets = float(latest_balance.get("资产总计", 0))
+        equity = float(latest_balance.get("归属于母公司股东权益合计", latest_balance.get("所有者权益(或股东权益)合计", 1)))
+        
+        net_margin = (net_profit / revenue * 100) if revenue > 0 else 0
+        asset_turnover = (revenue / total_assets) if total_assets > 0 else 0
+        equity_multiplier = (total_assets / equity) if equity > 0 else 1
+        roe = net_margin * asset_turnover * equity_multiplier
+        
+        # 2. Cash Flow Health
+        oper_cf = float(latest_cash.get("经营活动产生的现金流量净额", 0))
+        capex = float(latest_cash.get("购建固定资产、无形资产和其他长期资产所支付的现金", 0))
+        fcf = oper_cf - capex
+        net_cash_ratio = (oper_cf / net_profit) if net_profit > 0 else 0
+        
+        # 3. Growth (3-Year CAGR)
+        cagr_msg = "数据不足 (需至少 3 年年报)"
+        if len(income_df) >= 3:
+            rev_start = float(income_df.iloc[2].get("营业收入", income_df.iloc[2].get("营业总收入", 1)))
+            if rev_start > 0:
+                cagr = (pow(revenue / rev_start, 1/2) - 1) * 100 # 3 years = 2 intervals
+                cagr_msg = f"{cagr:.2f}%"
+        
+        # 4. Risk Factors
+        goodwill = float(latest_balance.get("商誉", 0))
+        goodwill_pct = (goodwill / equity * 100) if equity > 0 else 0
+        debt_ratio = (float(latest_balance.get("负债合计", 0)) / total_assets * 100) if total_assets > 0 else 0
+        
+        # Qualitative Signals
+        signals = []
+        if net_cash_ratio > 1.0: signals.append("🟢 盈利质量高 (净现比>1)，利润具备真实的现金支撑。")
+        else: signals.append("🟡 盈利质量一般 (净现比<1)，需警惕应收账款或存货积压。")
+        
+        if goodwill_pct > 20: signals.append(f"🔴 商誉占比过高 ({goodwill_pct:.1f}%)，警惕未来计提减值雷区。")
+        if debt_ratio > 70: signals.append(f"🔴 资产负债率极高 ({debt_ratio:.1f}%)，财务杠杆风险较大。")
+        elif debt_ratio < 30: signals.append(f"🟢 财务稳健 (负债率<{debt_ratio:.1f}%)，偿债压力小。")
+
+        output = [
+            f"## Financial Health Diagnosis for {code} ({latest_income['报告日'].strftime('%Y-%m-%d')})",
+            f"\n### 💎 杜邦分析 (DuPont Analysis)",
+            f"- **ROE (净资产收益率)**: {roe:.2f}%",
+            f"- **销售净利率**: {net_margin:.2f}% (体现盈利能力)",
+            f"- **总资产周转率**: {asset_turnover:.4f} (体现管理效率)",
+            f"- **权益乘数**: {equity_multiplier:.2f} (体现财务杠杆)",
+            
+            f"\n### 💰 现金流与造血能力 (Cash Flow)",
+            f"- **自由现金流 (FCF)**: {fcf/1e8:.2f} 亿",
+            f"- **净现比 (经营现金流/净利润)**: {net_cash_ratio:.2f}",
+            
+            f"\n### 📈 成长性与风险排雷 (Growth & Risk)",
+            f"- **3年营收复合增长率 (CAGR)**: {cagr_msg}",
+            f"- **商誉占比 (商誉/净资产)**: {goodwill_pct:.2f}%",
+            f"- **资产负债率**: {debt_ratio:.2f}%",
+            
+            f"\n### 🎯 综合诊断信号 (Diagnostic Signals)",
+            "\n".join([f"- {s}" for s in signals])
+        ]
+        
+        return "\n".join(output)
+
+    except Exception as e:
+        import traceback
+        logger.error(f"Financial diagnosis failed for {code}: {e}\n{traceback.format_exc()}")
+        return f"Error performing financial diagnosis for {code}: {str(e)}"
+
+
 # ---- 7. get_news ----
 
 

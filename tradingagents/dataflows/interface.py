@@ -44,6 +44,7 @@ from .a_stock import (
     get_technical_snapshot as get_astock_technical_snapshot,
     get_candlestick_patterns as get_astock_candlestick_patterns,
     get_volume_and_support as get_astock_volume_and_support,
+    get_financial_health_snapshot as get_astock_financial_health_snapshot,
 )
 
 # Configuration and routing logic
@@ -70,6 +71,7 @@ TOOLS_CATEGORIES = {
         "description": "Company fundamentals",
         "tools": [
             "get_fundamentals",
+            "get_financial_health_snapshot",
             "get_balance_sheet",
             "get_cashflow",
             "get_income_statement"
@@ -147,6 +149,9 @@ VENDOR_METHODS = {
         "a_stock": get_astock_income_statement,
         "alpha_vantage": get_alpha_vantage_income_statement,
         "yfinance": get_yfinance_income_statement,
+    },
+    "get_financial_health_snapshot": {
+        "a_stock": get_astock_financial_health_snapshot,
     },
     # news_data
     "get_news": {
