@@ -6,6 +6,7 @@ from tradingagents.agents.utils.agent_utils import (
     get_stock_data,
     get_technical_snapshot,
     get_candlestick_patterns,
+    get_volume_and_support,
 )
 from tradingagents.dataflows.config import get_config
 
@@ -21,6 +22,7 @@ def create_market_analyst(llm):
             get_indicators,
             get_technical_snapshot,
             get_candlestick_patterns,
+            get_volume_and_support,
         ]
 
         system_message = (
@@ -28,7 +30,8 @@ def create_market_analyst(llm):
 
 你的分析工具库新增了以下核心工具：
 - **get_technical_snapshot**: 建议在分析开始时【首先调用】。一键返回均线、MACD、RSI、布林带和成交量的综合诊断。
-- **get_candlestick_patterns**: 用于识别 K 线形态（如吞没、星线、锤头、缺口等），帮助你捕捉趋势反转或持续信号。
+- **get_candlestick_patterns**: 用于识别 K 线形态（如吞没、星线、锤头、缺口等）。
+- **get_volume_and_support**: 用于深度分析【量价关系】、20日【乖离率 BIAS】以及 60 日内的【强支撑/强压力位】。
 
 你的任务是从以下技术指标中选择最多 **8 个**最相关的指标，为给定的 A 股标得提供技术面分析。选择时应注重指标间的互补性，避免冗余。
 
@@ -65,12 +68,13 @@ MACD 类：
 
 操作要求：
 1. **建议首先调用 get_technical_snapshot** 获取全景式技术面扫描。
-2. **配合使用 get_candlestick_patterns** 识别关键的 K 线反转或突破形态。
-3. **必须**调用 get_stock_data 获取 K 线数据，观察量价配合情况（如：缩量回调、放量突破）。
-4. 如需针对性分析，再调用 get_indicators 获取特定指标。注意：工具会自动分析指标的【金叉/死叉/超买/超卖】等信号。
-5. **重点参考**工具输出中的 `🎯 量化诊断结论` 部分，这比单纯看数字序列更准确。
-6. 撰写详细的技术分析报告，必须结合“量价”与“信号”进行深度解读。
-7. 报告末尾附 Markdown 表格汇总关键技术信号和结论。
+2. **配合使用 get_volume_and_support** 确定当前价格在 60 日波动区间的位置，以及是否存在量价背离或过度乖离。
+3. **配合使用 get_candlestick_patterns** 识别关键的 K 线反转或突破形态。
+4. **必须**调用 get_stock_data 获取 K 线数据，观察量价配合情况（如：缩量回调、放量突破）。
+5. 如需针对性分析，再调用 get_indicators 获取特定指标。注意：工具会自动分析指标的【金叉/死叉/超买/超卖】等信号。
+6. **重点参考**工具输出中的 `🎯 量化诊断结论` 部分，这比单纯看数字序列更准确。
+7. 撰写详细的技术分析报告，必须结合“量价”与“信号”进行深度解读。
+8. 报告末尾附 Markdown 表格汇总关键技术信号和结论。
 
 📋 必采清单 — 以下数据点必须出现在报告中，无法获取时标注 [数据缺失: xxx]：
 1. 最新收盘价、日期、当日涨跌幅

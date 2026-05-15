@@ -8,6 +8,7 @@ from tradingagents.agents.utils.technical_indicators_tools import (
     get_indicators,
     get_technical_snapshot,
     get_candlestick_patterns,
+    get_volume_and_support,
 )
 from tradingagents.agents.utils.fundamental_data_tools import (
     get_fundamentals,

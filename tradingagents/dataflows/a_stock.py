@@ -730,6 +730,78 @@ def get_candlestick_patterns(
         return f"Error identifying patterns for {code}: {str(e)}"
 
 
+def get_volume_and_support(
+    symbol: Annotated[str, "A-stock code"],
+    curr_date: Annotated[str, "Current trading date, YYYY-mm-dd"],
+) -> str:
+    """Analyze volume trends, BIAS, and identify support/resistance levels."""
+    from stockstats import wrap
+    code = _normalize_ticker(symbol)
+    
+    try:
+        # Load 120 days to have enough context for 60-day support/resistance and BIAS
+        data = _load_ohlcv_astock(code, curr_date)
+        if len(data) < 20:
+            return f"Insufficient data for volume/support analysis for {code}."
+        
+        df = wrap(data.copy())
+        
+        # 1. BIAS calculation (Price distance from 20-day MA)
+        # stockstats usually uses 'close_20_sma'
+        df['close_20_sma']
+        latest_close = df['close'].iloc[-1]
+        ma20 = df['close_20_sma'].iloc[-1]
+        bias20 = (latest_close - ma20) / ma20 * 100
+        
+        # 2. Volume Analysis
+        vol_5d = df['volume'].tail(5).mean()
+        vol_20d = df['volume'].tail(20).mean()
+        vol_ratio = vol_5d / vol_20d if vol_20d > 0 else 1
+        
+        # 3. Support & Resistance (last 60 trading days)
+        window = data.tail(60)
+        resistance = window['High'].max()
+        support = window['Low'].min()
+        
+        # Find secondary levels (clusters) - simple implementation using rolling mean of highs/lows
+        recent_highs = window['High'].tolist()
+        recent_lows = window['Low'].tolist()
+        
+        # Summary signals
+        vol_signal = "放量" if vol_ratio > 1.5 else "缩量" if vol_ratio < 0.7 else "平稳"
+        bias_signal = "超涨警示" if bias20 > 10 else "超跌反弹机会" if bias20 < -10 else "中性"
+
+        output = [
+            f"## Volume & Support/Resistance Analysis for {code} ({curr_date})",
+            f"\n### 📊 量价与乖离 (Volume & BIAS)",
+            f"- **量比 (5D/20D)**: {vol_ratio:.2f} ({vol_signal})",
+            f"- **20日乖离率 (BIAS20)**: {bias20:.2f}% ({bias_signal})",
+            f"  *注：乖离率反映价格偏离均线的幅度。*",
+            
+            f"\n### 🎯 支撑与阻力位 (Support & Resistance - 60D)",
+            f"- **强阻力位 (近期高点)**: {resistance:.2f}",
+            f"- **强支撑位 (近期低点)**: {support:.2f}",
+            f"- **当前价格**: {latest_close:.2f}",
+            
+            f"\n### 💡 深度量化建议 (Quantitative Insights)",
+        ]
+        
+        if latest_close >= resistance * 0.98:
+            output.append("- ⚠️ 价格正逼近强阻力位，需关注能否放量突破。")
+        elif latest_close <= support * 1.02:
+            output.append("- 🟢 价格处于强支撑位附近，若不跌破则具备安全边际。")
+        
+        if vol_ratio > 2.0 and latest_close > ma20:
+            output.append("- 🔥 明显的“放量上涨”态势，资金介入迹象显著。")
+        elif vol_ratio < 0.5 and abs(bias20) < 3:
+            output.append("- 💤 缩量震荡，市场人气低迷，静待变盘。")
+            
+        return "\n".join(output)
+
+    except Exception as e:
+        return f"Error in volume/support analysis for {code}: {str(e)}"
+
+
 # ---- 3. get_fundamentals ----
 
 

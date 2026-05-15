@@ -64,3 +64,20 @@ def get_candlestick_patterns(
         str: A report identifying detected patterns with brief interpretations.
     """
     return route_to_vendor("get_candlestick_patterns", symbol, curr_date)
+
+
+@tool
+def get_volume_and_support(
+    symbol: Annotated[str, "ticker symbol of the company"],
+    curr_date: Annotated[str, "The current trading date, YYYY-mm-dd"],
+) -> str:
+    """
+    Analyze volume trends (Volume Ratio), price deviation (BIAS), and identify 60-day Support/Resistance levels.
+    Use this to identify potential entries/exits based on price floors/ceilings and liquidity.
+    Args:
+        symbol (str): Ticker symbol of the company, e.g. 600519
+        curr_date (str): The current trading date, YYYY-mm-dd
+    Returns:
+        str: A report containing Volume Ratio, BIAS, and Support/Resistance levels.
+    """
+    return route_to_vendor("get_volume_and_support", symbol, curr_date)

@@ -43,6 +43,7 @@ from .a_stock import (
     get_industry_comparison as get_astock_industry_comparison,
     get_technical_snapshot as get_astock_technical_snapshot,
     get_candlestick_patterns as get_astock_candlestick_patterns,
+    get_volume_and_support as get_astock_volume_and_support,
 )
 
 # Configuration and routing logic
@@ -61,7 +62,8 @@ TOOLS_CATEGORIES = {
         "tools": [
             "get_indicators",
             "get_technical_snapshot",
-            "get_candlestick_patterns"
+            "get_candlestick_patterns",
+            "get_volume_and_support"
         ]
     },
     "fundamental_data": {
@@ -121,6 +123,9 @@ VENDOR_METHODS = {
     },
     "get_candlestick_patterns": {
         "a_stock": get_astock_candlestick_patterns,
+    },
+    "get_volume_and_support": {
+        "a_stock": get_astock_volume_and_support,
     },
     # fundamental_data
     "get_fundamentals": {
