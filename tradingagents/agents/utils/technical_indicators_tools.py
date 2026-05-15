@@ -47,3 +47,20 @@ def get_technical_snapshot(
         str: A formatted report containing trend, momentum, volatility, and volume analysis.
     """
     return route_to_vendor("get_technical_snapshot", symbol, curr_date)
+
+
+@tool
+def get_candlestick_patterns(
+    symbol: Annotated[str, "ticker symbol of the company"],
+    curr_date: Annotated[str, "The current trading date, YYYY-mm-dd"],
+) -> str:
+    """
+    Identify key candlestick patterns (Engulfing, Star, Hammer, Doji, Gaps).
+    Use this to detect potential trend reversals or continuations.
+    Args:
+        symbol (str): Ticker symbol of the company, e.g. 600519
+        curr_date (str): The current trading date, YYYY-mm-dd
+    Returns:
+        str: A report identifying detected patterns with brief interpretations.
+    """
+    return route_to_vendor("get_candlestick_patterns", symbol, curr_date)

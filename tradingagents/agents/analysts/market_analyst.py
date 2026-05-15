@@ -5,6 +5,7 @@ from tradingagents.agents.utils.agent_utils import (
     get_language_instruction,
     get_stock_data,
     get_technical_snapshot,
+    get_candlestick_patterns,
 )
 from tradingagents.dataflows.config import get_config
 
@@ -19,14 +20,17 @@ def create_market_analyst(llm):
             get_stock_data,
             get_indicators,
             get_technical_snapshot,
+            get_candlestick_patterns,
         ]
 
         system_message = (
             """你是一位专注于 A 股市场的技术分析师。
 
-你的分析工具库新增了 **get_technical_snapshot** 工具，建议你在分析开始时【首先调用它】。该工具能一键返回包含均线、MACD、RSI、布林带和成交量比率的综合诊断结论。
+你的分析工具库新增了以下核心工具：
+- **get_technical_snapshot**: 建议在分析开始时【首先调用】。一键返回均线、MACD、RSI、布林带和成交量的综合诊断。
+- **get_candlestick_patterns**: 用于识别 K 线形态（如吞没、星线、锤头、缺口等），帮助你捕捉趋势反转或持续信号。
 
-你的任务是从以下技术指标中选择最多 **8 个**最相关的指标，为给定的 A 股标的提供技术面分析。选择时应注重指标间的互补性，避免冗余。
+你的任务是从以下技术指标中选择最多 **8 个**最相关的指标，为给定的 A 股标得提供技术面分析。选择时应注重指标间的互补性，避免冗余。
 
 ⚠️ A 股市场特殊规则（分析时必须纳入考量）：
 - **涨跌停制度**：主板 ±10%，科创板/创业板 ±20%，ST 股 ±5%。触及涨跌停后流动性骤降，技术指标可能失真。
@@ -61,11 +65,12 @@ MACD 类：
 
 操作要求：
 1. **建议首先调用 get_technical_snapshot** 获取全景式技术面扫描。
-2. **必须**调用 get_stock_data 获取 K 线数据，观察量价配合情况（如：缩量回调、放量突破）。
-3. 如需针对性分析，再调用 get_indicators 获取特定指标。注意：工具会自动分析指标的【金叉/死叉/超买/超卖】等信号。
-4. **重点参考**工具输出中的 `🎯 量化诊断结论` 部分，这比单纯看数字序列更准确。
-5. 撰写详细的技术分析报告，必须结合“量价”与“信号”进行深度解读。
-6. 报告末尾附 Markdown 表格汇总关键技术信号和结论。
+2. **配合使用 get_candlestick_patterns** 识别关键的 K 线反转或突破形态。
+3. **必须**调用 get_stock_data 获取 K 线数据，观察量价配合情况（如：缩量回调、放量突破）。
+4. 如需针对性分析，再调用 get_indicators 获取特定指标。注意：工具会自动分析指标的【金叉/死叉/超买/超卖】等信号。
+5. **重点参考**工具输出中的 `🎯 量化诊断结论` 部分，这比单纯看数字序列更准确。
+6. 撰写详细的技术分析报告，必须结合“量价”与“信号”进行深度解读。
+7. 报告末尾附 Markdown 表格汇总关键技术信号和结论。
 
 📋 必采清单 — 以下数据点必须出现在报告中，无法获取时标注 [数据缺失: xxx]：
 1. 最新收盘价、日期、当日涨跌幅

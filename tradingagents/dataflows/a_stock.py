@@ -644,6 +644,92 @@ def get_indicators(
         return f"Error calculating {indicator} for {code}: {str(e)}"
 
 
+def _identify_candlestick_patterns(df: pd.DataFrame) -> list[str]:
+    """Helper to identify common candlestick patterns using OHLC data."""
+    patterns = []
+    if len(df) < 3:
+        return patterns
+
+    try:
+        # Latest 3 bars for pattern recognition
+        c0, o0, h0, l0 = df['Close'].iloc[-1], df['Open'].iloc[-1], df['High'].iloc[-1], df['Low'].iloc[-1]
+        c1, o1, h1, l1 = df['Close'].iloc[-2], df['Open'].iloc[-2], df['High'].iloc[-2], df['Low'].iloc[-2]
+        c2, o2, h2, l2 = df['Close'].iloc[-3], df['Open'].iloc[-3], df['High'].iloc[-3], df['Low'].iloc[-3]
+
+        body0 = c0 - o0
+        abs_body0 = abs(body0)
+        upper_shadow0 = h0 - max(o0, c0)
+        lower_shadow0 = min(o0, c0) - l0
+        
+        body1 = c1 - o1
+        abs_body1 = abs(body1)
+
+        # 1. Doji (十字星)
+        if abs_body0 <= (h0 - l0) * 0.1 and (h0 - l0) > 0:
+            patterns.append("⚪ 十字星 (Doji): 市场犹豫不决，可能面临趋势转折。")
+
+        # 2. Hammer / Hanging Man (锤头线/上吊线)
+        if lower_shadow0 > 2 * abs_body0 and upper_shadow0 < 0.1 * abs_body0:
+            if c0 > o0:
+                patterns.append("🟢 锤头线 (Hammer): 底部信号，买方力量开始反击。")
+            else:
+                patterns.append("⚠️ 上吊线 (Hanging Man): 顶部警示，虽有回升但卖压沉重。")
+
+        # 3. Shooting Star / Inverted Hammer (流星/倒锤头)
+        if upper_shadow0 > 2 * abs_body0 and lower_shadow0 < 0.1 * abs_body0:
+            if c0 < o0:
+                patterns.append("🔴 流星线 (Shooting Star): 顶部信号，上涨受阻回落。")
+            else:
+                patterns.append("⚪ 倒锤头 (Inverted Hammer): 底部潜在反转信号，需确认。")
+
+        # 4. Engulfing (吞没形态)
+        if c0 > o0 and c1 < o1 and c0 > o1 and o0 < c1:
+            patterns.append("🟢 看涨吞没 (Bullish Engulfing): 强烈的反转信号，买方完全压制卖方。")
+        elif c0 < o0 and c1 > o1 and c0 < o1 and o0 > c1:
+            patterns.append("🔴 看跌吞没 (Bearish Engulfing): 强烈的见顶信号，卖方力量爆发。")
+
+        # 5. Gaps (跳空缺口)
+        if l0 > h1:
+            patterns.append(f"🚀 向上跳空缺口 (Upside Gap): 极端强势，突破前期阻力。")
+        elif h0 < l1:
+            patterns.append(f"📉 向下跳空缺口 (Downside Gap): 极端弱势，恐慌性抛售。")
+
+        # 6. Morning / Evening Star (早晨/黄昏之星)
+        if c0 > o0 and abs_body1 < abs_body0 * 0.3 and c2 < o2 and c0 > (o2 + c2) / 2:
+            patterns.append("🟢 早晨之星 (Morning Star): 经典底部反转组合。")
+        elif c0 < o0 and abs_body1 < abs_body0 * 0.3 and c2 > o2 and c0 < (o2 + c2) / 2:
+            patterns.append("🔴 黄昏之星 (Evening Star): 经典见顶反转组合。")
+
+    except Exception as e:
+        logger.debug(f"Pattern recognition failed: {e}")
+
+    return patterns
+
+
+def get_candlestick_patterns(
+    symbol: Annotated[str, "A-stock code"],
+    curr_date: Annotated[str, "Current trading date, YYYY-mm-dd"],
+) -> str:
+    """Identify key candlestick patterns (Engulfing, Star, Hammer, etc.)."""
+    code = _normalize_ticker(symbol)
+    try:
+        data = _load_ohlcv_astock(code, curr_date)
+        if data.empty:
+            return f"No data found for {code} on {curr_date}"
+        
+        patterns = _identify_candlestick_patterns(data)
+        
+        output = [
+            f"## Candlestick Pattern Analysis for {code} ({curr_date})",
+            "\n### 🕯️ 识别到的 K 线形态 (Patterns Identified):",
+            "\n".join([f"- {p}" for p in patterns]) if patterns else "- 近期未识别到显著的 K 线形态。",
+            "\n*注：形态分析基于最近 3 个交易日的日线数据。*"
+        ]
+        return "\n".join(output)
+    except Exception as e:
+        return f"Error identifying patterns for {code}: {str(e)}"
+
+
 # ---- 3. get_fundamentals ----
 
 

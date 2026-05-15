@@ -42,6 +42,7 @@ from .a_stock import (
     get_lockup_expiry as get_astock_lockup_expiry,
     get_industry_comparison as get_astock_industry_comparison,
     get_technical_snapshot as get_astock_technical_snapshot,
+    get_candlestick_patterns as get_astock_candlestick_patterns,
 )
 
 # Configuration and routing logic
@@ -59,7 +60,8 @@ TOOLS_CATEGORIES = {
         "description": "Technical analysis indicators",
         "tools": [
             "get_indicators",
-            "get_technical_snapshot"
+            "get_technical_snapshot",
+            "get_candlestick_patterns"
         ]
     },
     "fundamental_data": {
@@ -116,6 +118,9 @@ VENDOR_METHODS = {
     },
     "get_technical_snapshot": {
         "a_stock": get_astock_technical_snapshot,
+    },
+    "get_candlestick_patterns": {
+        "a_stock": get_astock_candlestick_patterns,
     },
     # fundamental_data
     "get_fundamentals": {
