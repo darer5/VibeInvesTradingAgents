@@ -169,10 +169,54 @@ def _tencent_quote(codes: list[str]) -> dict[str, dict]:
 # OHLCV loading with cache (mootdx -> CSV)
 # ---------------------------------------------------------------------------
 
-def _load_ohlcv_astock(symbol: str, curr_date: str) -> pd.DataFrame:
-    """Fetch OHLCV via mootdx, cache to CSV, filter by curr_date.
+def _load_ohlcv_akshare(symbol: str, curr_date: str) -> pd.DataFrame:
+    """Fallback: Fetch OHLCV via akshare (Eastmoney/Sina) if mootdx fails."""
+    import akshare as ak
+    from .utils import no_proxy_session
 
-    Mirrors stockstats_utils.load_ohlcv but uses mootdx instead of yfinance.
+    code = _normalize_ticker(symbol)
+    # Fetch ~3 years of data leading up to curr_date
+    end_dt = pd.to_datetime(curr_date)
+    start_dt = end_dt - relativedelta(years=3)
+
+    start_str = start_dt.strftime("%Y%m%d")
+    end_str = end_dt.strftime("%Y%m%d")
+
+    try:
+        with no_proxy_session():
+            # period='daily', adjust='qfq' (forward adjusted)
+            df = ak.stock_zh_a_hist(
+                symbol=code,
+                period="daily",
+                start_date=start_str,
+                end_date=end_str,
+                adjust="qfq",
+            )
+
+        if df is None or df.empty:
+            raise ValueError(f"No OHLCV data from akshare for {code}")
+
+        # akshare columns: 日期, 开盘, 收盘, 最高, 最低, 成交量, ...
+        rename_map = {
+            "日期": "Date",
+            "开盘": "Open",
+            "收盘": "Close",
+            "最高": "High",
+            "最低": "Low",
+            "成交量": "Volume",
+        }
+        df = df.rename(columns=rename_map)
+        df = df[["Date", "Open", "High", "Low", "Close", "Volume"]]
+        df["Date"] = pd.to_datetime(df["Date"])
+        return df
+    except Exception as e:
+        logger.error(f"akshare fallback failed for {code}: {e}")
+        raise e
+
+
+def _load_ohlcv_astock(symbol: str, curr_date: str) -> pd.DataFrame:
+    """Fetch OHLCV via mootdx (primary) or akshare (fallback), cache to CSV.
+
     Returns DataFrame with columns: Date, Open, High, Low, Close, Volume
     """
     from .config import get_config
@@ -187,35 +231,50 @@ def _load_ohlcv_astock(symbol: str, curr_date: str) -> pd.DataFrame:
     cache_file = os.path.join(cache_dir, f"{code}-astock-daily.csv")
 
     if os.path.exists(cache_file):
-        mtime = datetime.fromtimestamp(os.path.getmtime(cache_file))
-        if mtime.date() == datetime.now().date():
-            data = pd.read_csv(cache_file, on_bad_lines="skip", encoding="utf-8")
-            data["Date"] = pd.to_datetime(data["Date"])
-            cutoff = pd.to_datetime(curr_date)
-            return data[data["Date"] <= cutoff]
+        try:
+            mtime = datetime.fromtimestamp(os.path.getmtime(cache_file))
+            if mtime.date() == datetime.now().date():
+                data = pd.read_csv(cache_file, on_bad_lines="skip", encoding="utf-8")
+                data["Date"] = pd.to_datetime(data["Date"])
+                cutoff = pd.to_datetime(curr_date)
+                return data[data["Date"] <= cutoff]
+        except Exception as e:
+            logger.warning(f"Failed to read cache for {code}: {e}. Retrying fetch.")
 
-    # Fetch from mootdx — 800 daily bars (~3 years of trading days)
-    client = _get_mootdx_client()
-    df = client.bars(symbol=code, category=4, offset=800)
+    df = None
+    # 1. Try mootdx — 800 daily bars (~3 years of trading days)
+    try:
+        with no_proxy_session():
+            client = _get_mootdx_client()
+            df = client.bars(symbol=code, category=4, offset=800)
 
+        if df is not None and not df.empty:
+            # mootdx returns index named 'datetime' AND a column named 'datetime'
+            df = df.drop(columns=["datetime", "year", "month", "day", "hour", "minute"], errors="ignore")
+            df = df.reset_index()
+            rename_map = {
+                "datetime": "Date",
+                "open": "Open",
+                "close": "Close",
+                "high": "High",
+                "low": "Low",
+                "volume": "Volume",
+            }
+            df = df.rename(columns=rename_map)
+            df = df[["Date", "Open", "High", "Low", "Close", "Volume"]]
+            df["Date"] = pd.to_datetime(df["Date"])
+            logger.info(f"Successfully fetched OHLCV for {code} via mootdx.")
+    except Exception as e:
+        logger.warning(f"mootdx fetch failed for {code}: {e}. Falling back to akshare.")
+
+    # 2. Fallback to akshare
     if df is None or df.empty:
-        raise ValueError(f"No OHLCV data from mootdx for {code}")
-
-    # mootdx returns index named 'datetime' AND a column named 'datetime'
-    # (plus year/month/day/hour/minute/volume). Drop duplicates before reset.
-    df = df.drop(columns=["datetime", "year", "month", "day", "hour", "minute"], errors="ignore")
-    df = df.reset_index()  # moves index 'datetime' → column 'datetime'
-    rename_map = {
-        "datetime": "Date",
-        "open": "Open",
-        "close": "Close",
-        "high": "High",
-        "low": "Low",
-        "volume": "Volume",
-    }
-    df = df.rename(columns=rename_map)
-    df = df[["Date", "Open", "High", "Low", "Close", "Volume"]]
-    df["Date"] = pd.to_datetime(df["Date"])
+        try:
+            df = _load_ohlcv_akshare(code, curr_date)
+            logger.info(f"Successfully fetched OHLCV for {code} via akshare fallback.")
+        except Exception as e:
+            logger.error(f"Both mootdx and akshare failed for {code}.")
+            raise ValueError(f"No OHLCV data found for {code} via any source.")
 
     # Cache to disk
     df.to_csv(cache_file, index=False, encoding="utf-8")
@@ -238,69 +297,105 @@ def get_stock_data(
     start_date: Annotated[str, "Start date in yyyy-mm-dd format"],
     end_date: Annotated[str, "End date in yyyy-mm-dd format"],
 ) -> str:
-    """Get OHLCV stock price data via mootdx."""
+    """Get OHLCV stock price data via mootdx (primary) or akshare (fallback)."""
     code = _normalize_ticker(symbol)
 
+    df = None
+    # 1. Try mootdx
     try:
-        client = _get_mootdx_client()
-        df = client.bars(symbol=code, category=4, offset=800)
+        with no_proxy_session():
+            client = _get_mootdx_client()
+            df = client.bars(symbol=code, category=4, offset=800)
 
-        if df is None or df.empty:
-            return (
-                f"No data found for A-stock '{code}' "
-                f"between {start_date} and {end_date}"
+        if df is not None and not df.empty:
+            # Drop duplicate datetime column + extra columns before reset_index
+            df = df.drop(
+                columns=["datetime", "year", "month", "day", "hour", "minute"],
+                errors="ignore",
             )
-
-        # Drop duplicate datetime column + extra columns before reset_index
-        df = df.drop(
-            columns=["datetime", "year", "month", "day", "hour", "minute"],
-            errors="ignore",
-        )
-        df = df.reset_index()  # index 'datetime' → column 'datetime'
-        df = df.rename(
-            columns={
-                "datetime": "Date",
-                "open": "Open",
-                "close": "Close",
-                "high": "High",
-                "low": "Low",
-                "volume": "Volume",
-                "amount": "Amount",
-            }
-        )
-
-        # Filter by date range
-        df["Date"] = pd.to_datetime(df["Date"])
-        start_dt = pd.to_datetime(start_date)
-        end_dt = pd.to_datetime(end_date)
-        df = df[(df["Date"] >= start_dt) & (df["Date"] <= end_dt)]
-
-        if df.empty:
-            return (
-                f"No data found for A-stock '{code}' "
-                f"between {start_date} and {end_date}"
+            df = df.reset_index()  # index 'datetime' → column 'datetime'
+            df = df.rename(
+                columns={
+                    "datetime": "Date",
+                    "open": "Open",
+                    "close": "Close",
+                    "high": "High",
+                    "low": "Low",
+                    "volume": "Volume",
+                    "amount": "Amount",
+                }
             )
-
-        for col in ["Open", "High", "Low", "Close"]:
-            if col in df.columns:
-                df[col] = df[col].round(2)
-
-        df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
-        csv_out = df[["Date", "Open", "High", "Low", "Close", "Volume"]].to_csv(
-            index=False
-        )
-
-        header = f"# Stock data for {code} (A-stock) from {start_date} to {end_date}\n"
-        header += f"# Total records: {len(df)}\n"
-        header += "# Data source: mootdx (TCP)\n"
-        header += (
-            f"# Data retrieved on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
-        )
-
-        return header + csv_out
-
+            df["Date"] = pd.to_datetime(df["Date"])
+            source = "mootdx (TCP)"
     except Exception as e:
-        return f"Error retrieving A-stock data for {code}: {str(e)}"
+        logger.warning(f"get_stock_data: mootdx failed for {code}: {e}. Trying akshare...")
+
+    # 2. Fallback to akshare
+    if df is None or df.empty:
+        try:
+            # Re-use the helper but with the specific date range
+            import akshare as ak
+            start_str = pd.to_datetime(start_date).strftime("%Y%m%d")
+            end_str = pd.to_datetime(end_date).strftime("%Y%m%d")
+
+            with no_proxy_session():
+                df = ak.stock_zh_a_hist(
+                    symbol=code,
+                    period="daily",
+                    start_date=start_str,
+                    end_date=end_str,
+                    adjust="qfq",
+                )
+
+            if df is not None and not df.empty:
+                rename_map = {
+                    "日期": "Date",
+                    "开盘": "Open",
+                    "收盘": "Close",
+                    "最高": "High",
+                    "最低": "Low",
+                    "成交量": "Volume",
+                    "成交额": "Amount",
+                }
+                df = df.rename(columns=rename_map)
+                df["Date"] = pd.to_datetime(df["Date"])
+                source = "akshare (HTTP/Eastmoney)"
+        except Exception as e:
+            logger.error(f"get_stock_data: akshare fallback also failed for {code}: {e}")
+
+    if df is None or df.empty:
+        return (
+            f"No data found for A-stock '{code}' "
+            f"between {start_date} and {end_date} via any source."
+        )
+
+    # Filter by date range (if not already filtered by API)
+    start_dt = pd.to_datetime(start_date)
+    end_dt = pd.to_datetime(end_date)
+    df = df[(df["Date"] >= start_dt) & (df["Date"] <= end_dt)]
+
+    if df.empty:
+        return (
+            f"No data found for A-stock '{code}' "
+            f"between {start_date} and {end_date}"
+        )
+
+    for col in ["Open", "High", "Low", "Close"]:
+        if col in df.columns:
+            df[col] = df[col].round(2)
+
+    df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
+    cols_to_show = ["Date", "Open", "High", "Low", "Close", "Volume"]
+    csv_out = df[cols_to_show].to_csv(index=False)
+
+    header = f"# Stock data for {code} (A-stock) from {start_date} to {end_date}\n"
+    header += f"# Total records: {len(df)}\n"
+    header += f"# Data source: {source}\n"
+    header += (
+        f"# Data retrieved on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    )
+
+    return header + csv_out
 
 
 # ---- 2. get_indicators ----
