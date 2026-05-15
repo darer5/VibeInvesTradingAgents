@@ -45,6 +45,7 @@ from .a_stock import (
     get_candlestick_patterns as get_astock_candlestick_patterns,
     get_volume_and_support as get_astock_volume_and_support,
     get_financial_health_snapshot as get_astock_financial_health_snapshot,
+    get_social_sentiment as get_astock_social_sentiment,
 )
 
 # Configuration and routing logic
@@ -83,6 +84,7 @@ TOOLS_CATEGORIES = {
             "get_news",
             "get_global_news",
             "get_insider_transactions",
+            "get_social_sentiment"
         ]
     },
     "signal_data": {
@@ -168,6 +170,9 @@ VENDOR_METHODS = {
         "a_stock": get_astock_insider_transactions,
         "alpha_vantage": get_alpha_vantage_insider_transactions,
         "yfinance": get_yfinance_insider_transactions,
+    },
+    "get_social_sentiment": {
+        "a_stock": get_astock_social_sentiment,
     },
     # signal_data (A-stock only)
     "get_profit_forecast": {

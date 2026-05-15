@@ -51,3 +51,20 @@ def get_insider_transactions(
         str: A report of insider transaction data
     """
     return route_to_vendor("get_insider_transactions", ticker)
+
+
+@tool
+def get_social_sentiment(
+    ticker: Annotated[str, "ticker symbol"],
+    curr_date: Annotated[str, "The current trading date, YYYY-mm-dd"],
+) -> str:
+    """
+    Analyze real retail sentiment using Eastmoney popularity rankings and market temperature.
+    Use this FIRST to understand market mood and speculative heat around a stock.
+    Args:
+        ticker (str): Ticker symbol of the company, e.g. 600519
+        curr_date (str): The current trading date, YYYY-mm-dd
+    Returns:
+        str: A formatted report containing popularity rank and market-wide sentiment signals.
+    """
+    return route_to_vendor("get_social_sentiment", ticker, curr_date)

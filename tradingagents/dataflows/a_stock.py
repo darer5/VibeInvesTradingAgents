@@ -1183,6 +1183,87 @@ def get_financial_health_snapshot(
         return f"Error performing financial diagnosis for {code}: {str(e)}"
 
 
+def get_social_sentiment(
+    symbol: Annotated[str, "A-stock code"],
+    curr_date: Annotated[str, "Current trading date, YYYY-mm-dd"],
+) -> str:
+    """Analyze retail sentiment via popularity rankings and market temperature."""
+    import akshare as ak
+    import os
+    code = _normalize_ticker(symbol)
+    
+    # Force bypass proxy for domestic APIs
+    os.environ["NO_PROXY"] = "*"
+    
+    try:
+        lines = []
+        
+        # 1. Individual Stock Popularity (Eastmoney Hot Rank)
+        try:
+            with no_proxy_session():
+                hot_df = ak.stock_hot_rank_em()
+            
+            if hot_df is not None and not hot_df.empty:
+                # Normalize codes for matching
+                hot_df['match_code'] = hot_df['代码'].apply(lambda x: x[2:] if len(str(x)) > 6 else str(x))
+                match = hot_df[hot_df['match_code'] == code]
+                
+                lines.append(f"### 📈 个股人气热度 (Retail Popularity)")
+                if not match.empty:
+                    rank = match.iloc[0]['当前排名']
+                    lines.append(f"- **东方财富人气排名**: 第 {rank} 名 (Top 100 榜单中)")
+                    if int(rank) <= 10:
+                        lines.append("  🔥 **极高关注度**: 该股当前处于全市场散户关注的焦点核心。")
+                    elif int(rank) <= 30:
+                        lines.append("  ✨ **高关注度**: 散户讨论活跃，具备较强的投机/参与氛围。")
+                else:
+                    lines.append(f"- **东方财富人气排名**: 未进入前 100 名 (市场关注度一般)。")
+        except Exception as e:
+            logger.warning(f"Failed to fetch hot rank for {code}: {e}")
+
+        # 2. Market Temperature (Limit-Up/Down counts)
+        try:
+            date_str = pd.to_datetime(curr_date).strftime("%Y%m%d")
+            with no_proxy_session():
+                zt_df = ak.stock_zt_pool_em(date=date_str)
+                dt_df = ak.stock_zt_pool_dtgc_em(date=date_str) # Fixed attribute name
+                lb_df = ak.stock_zt_pool_zbgc_em(date=date_str)
+                
+            zt_count = len(zt_df) if zt_df is not None and not zt_df.empty else 0
+            dt_count = len(dt_df) if dt_df is not None and not dt_df.empty else 0
+            max_lb = 1
+            if lb_df is not None and not lb_df.empty and '连板数' in lb_df.columns:
+                max_lb = lb_df['连板数'].max()
+            
+            lines.append(f"\n### 🌡️ 市场整体温度 (Market Temperature)")
+            lines.append(f"- **今日涨停家数**: {zt_count}")
+            lines.append(f"- **今日跌停家数**: {dt_count}")
+            lines.append(f"- **市场最高连板**: {max_lb} 连板")
+            
+            # Sentiment Qualitative analysis
+            temp_signal = "中性"
+            if zt_count > 80 and dt_count < 5:
+                temp_signal = "🔥 极度亢奋 (贪婪)"
+            elif zt_count < 20 and dt_count > 30:
+                temp_signal = "❄️ 极度冰点 (恐慌)"
+            elif zt_count > 50:
+                temp_signal = "🌤️ 活跃"
+            
+            lines.append(f"- **市场情绪状态**: {temp_signal}")
+            
+        except Exception as e:
+            logger.warning(f"Failed to fetch market temperature: {e}")
+
+        if not lines:
+            return f"No social sentiment data available for {code} on {curr_date} (Possible non-trading day)."
+
+        header = f"## Social Media Sentiment Report for {code} ({curr_date})\n"
+        return header + "\n".join(lines)
+
+    except Exception as e:
+        return f"Error analyzing social sentiment for {code}: {str(e)}"
+
+
 # ---- 7. get_news ----
 
 
