@@ -30,3 +30,20 @@ def get_indicators(
         except ValueError as e:
             results.append(str(e))
     return "\n\n".join(results)
+
+
+@tool
+def get_technical_snapshot(
+    symbol: Annotated[str, "ticker symbol of the company"],
+    curr_date: Annotated[str, "The current trading date, YYYY-mm-dd"],
+) -> str:
+    """
+    Get a comprehensive technical summary (MA, MACD, RSI, BOLL) in one call.
+    Use this tool FIRST to get a high-level overview of the stock's technical state.
+    Args:
+        symbol (str): Ticker symbol of the company, e.g. 600519
+        curr_date (str): The current trading date, YYYY-mm-dd
+    Returns:
+        str: A formatted report containing trend, momentum, volatility, and volume analysis.
+    """
+    return route_to_vendor("get_technical_snapshot", symbol, curr_date)

@@ -41,6 +41,7 @@ from .a_stock import (
     get_dragon_tiger_board as get_astock_dragon_tiger_board,
     get_lockup_expiry as get_astock_lockup_expiry,
     get_industry_comparison as get_astock_industry_comparison,
+    get_technical_snapshot as get_astock_technical_snapshot,
 )
 
 # Configuration and routing logic
@@ -57,7 +58,8 @@ TOOLS_CATEGORIES = {
     "technical_indicators": {
         "description": "Technical analysis indicators",
         "tools": [
-            "get_indicators"
+            "get_indicators",
+            "get_technical_snapshot"
         ]
     },
     "fundamental_data": {
@@ -111,6 +113,9 @@ VENDOR_METHODS = {
         "a_stock": get_astock_indicators,
         "alpha_vantage": get_alpha_vantage_indicator,
         "yfinance": get_stock_stats_indicators_window,
+    },
+    "get_technical_snapshot": {
+        "a_stock": get_astock_technical_snapshot,
     },
     # fundamental_data
     "get_fundamentals": {

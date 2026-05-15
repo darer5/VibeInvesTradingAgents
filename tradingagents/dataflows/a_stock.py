@@ -418,6 +418,117 @@ _INDICATOR_DESCRIPTIONS = {
 }
 
 
+def _calculate_signals(df: pd.DataFrame) -> list[str]:
+    """Helper to extract qualitative signals from a DataFrame with stockstats columns."""
+    signals = []
+    try:
+        # Check if basic columns exist, otherwise stockstats might have failed
+        required = ["close", "macd", "macds", "macdh", "rsi_14", "boll", "boll_ub", "boll_lb"]
+        # Ensure they are calculated
+        for col in ["macd", "macds", "macdh", "rsi_14", "boll", "boll_ub", "boll_lb", "close_10_ema", "close_50_sma"]:
+            if col not in df.columns:
+                df[col]
+        
+        close = df["close"].iloc[-1]
+        
+        # 1. RSI
+        rsi = df["rsi_14"].iloc[-1]
+        if rsi > 70:
+            signals.append(f"🔴 RSI={rsi:.2f}: 严重超买 (Overbought)")
+        elif rsi < 30:
+            signals.append(f"🟢 RSI={rsi:.2f}: 严重超卖 (Oversold)")
+        else:
+            signals.append(f"⚪ RSI={rsi:.2f}: 中性区间")
+
+        # 2. MACD
+        macd = df["macd"].iloc[-1]
+        macds = df["macds"].iloc[-1]
+        macdh = df["macdh"].iloc[-1]
+        prev_macd = df["macd"].iloc[-2]
+        prev_macds = df["macds"].iloc[-2]
+
+        if macd > macds and prev_macd <= prev_macds:
+            signals.append("🟢 MACD 发生【金叉】(Bullish Crossover)")
+        elif macd < macds and prev_macd >= prev_macds:
+            signals.append("🔴 MACD 发生【死叉】(Bearish Crossover)")
+        
+        if macdh > 0:
+            signals.append(f"📈 MACD 柱状图正向 ({macdh:.4f})")
+        else:
+            signals.append(f"📉 MACD 柱状图负向 ({macdh:.4f})")
+
+        # 3. Moving Averages
+        ema10 = df["close_10_ema"].iloc[-1]
+        sma50 = df["close_50_sma"].iloc[-1]
+        if close > ema10:
+            signals.append(f"🟢 短期(10日)均线支撑 (Price > {ema10:.2f})")
+        else:
+            signals.append(f"🔴 短期(10日)均线压制 (Price < {ema10:.2f})")
+        
+        if close > sma50:
+            signals.append(f"🟢 中期(50日)趋势走强 (Price > {sma50:.2f})")
+        else:
+            signals.append(f"🔴 中期(50日)趋势走弱 (Price < {sma50:.2f})")
+
+        # 4. Bollinger Bands
+        ub = df["boll_ub"].iloc[-1]
+        lb = df["boll_lb"].iloc[-1]
+        if close > ub:
+            signals.append(f"⚠️ 突破布林带上轨 ({ub:.2f})，警惕冲高回落")
+        elif close < lb:
+            signals.append(f"⚠️ 跌破布林带下轨 ({lb:.2f})，关注超跌反弹")
+
+    except Exception as e:
+        signals.append(f"信号提取异常: {e}")
+    
+    return signals
+
+
+def get_technical_snapshot(
+    symbol: Annotated[str, "A-stock code"],
+    curr_date: Annotated[str, "Current trading date, YYYY-mm-dd"],
+) -> str:
+    """Get a comprehensive technical summary (MA, MACD, RSI, BOLL) in one call."""
+    from stockstats import wrap
+    code = _normalize_ticker(symbol)
+
+    try:
+        data = _load_ohlcv_astock(code, curr_date)
+        if data.empty:
+            return f"No data found for {code} on {curr_date}"
+        
+        df = wrap(data)
+        signals = _calculate_signals(df)
+        
+        latest = data.iloc[-1]
+        prev = data.iloc[-2] if len(data) > 1 else latest
+        change = (latest["Close"] - prev["Close"]) / prev["Close"] * 100
+        
+        # Volume analysis
+        avg_vol_5 = data["Volume"].tail(5).mean()
+        avg_vol_20 = data["Volume"].tail(20).mean()
+        vol_ratio = avg_vol_5 / avg_vol_20 if avg_vol_20 != 0 else 1
+
+        output = [
+            f"## Technical Snapshot for {code} ({curr_date})",
+            f"**Price**: {latest['Close']:.2f} ({change:+.2f}%)",
+            f"**Volume Ratio (5D/20D)**: {vol_ratio:.2f} " + ("(放量)" if vol_ratio > 1.2 else "(缩量)" if vol_ratio < 0.8 else "(持平)"),
+            "\n### 🎯 核心技术信号 (Core Signals)",
+            "\n".join([f"- {s}" for s in signals]) if signals else "- 无显著信号",
+            "\n### 📊 指标详情 (Key Levels)",
+            f"- RSI(14): {df['rsi_14'].iloc[-1]:.2f}",
+            f"- MACD: {df['macd'].iloc[-1]:.4f}, Signal: {df['macds'].iloc[-1]:.4f}, Hist: {df['macdh'].iloc[-1]:.4f}",
+            f"- Bollinger: Upper={df['boll_ub'].iloc[-1]:.2f}, Middle={df['boll'].iloc[-1]:.2f}, Lower={df['boll_lb'].iloc[-1]:.2f}",
+            f"- 10EMA: {df['close_10_ema'].iloc[-1]:.2f}, 50SMA: {df['close_50_sma'].iloc[-1]:.2f}",
+            "\n*注：分析基于前复权数据。*"
+        ]
+        
+        return "\n".join(output)
+
+    except Exception as e:
+        return f"Error generating technical snapshot for {code}: {str(e)}"
+
+
 def get_indicators(
     symbol: Annotated[str, "A-stock code"],
     indicator: Annotated[
