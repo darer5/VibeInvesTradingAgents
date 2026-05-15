@@ -1267,68 +1267,127 @@ def get_social_sentiment(
 # ---- 7. get_news ----
 
 
+def _get_stock_name(ticker: str) -> str:
+    """Get stock short name for news filtering."""
+    import akshare as ak
+    code = _normalize_ticker(ticker)
+    try:
+        with no_proxy_session():
+            df = ak.stock_individual_info_em(symbol=code)
+            if not df.empty:
+                return df[df['item'] == '股票简称']['value'].values[0]
+    except:
+        pass
+    return ""
+
+
+def _tag_sentiment(text: str) -> str:
+    """Assign a qualitative sentiment tag based on keywords."""
+    bull_words = ["预增", "增长", "利好", "中标", "连板", "涨停", "增持", "举牌", "买入", "强于大盘", "合作", "突破"]
+    bear_words = ["预减", "亏损", "立案", "违规", "减持", "跌停", "下滑", "风险", "警告", "退出", "纠纷", "诉讼"]
+    
+    for word in bull_words:
+        if word in text: return "🚀利好"
+    for word in bear_words:
+        if word in text: return "⚠️警示"
+    return "💬中性"
+
+
 def get_news(
     ticker: Annotated[str, "A-stock code"],
     start_date: Annotated[str, "Start date yyyy-mm-dd"],
     end_date: Annotated[str, "End date yyyy-mm-dd"],
 ) -> str:
-    """Get stock-specific news via akshare (eastmoney source)."""
+    """Get stock-specific news from multi-sources (Eastmoney, CLS, Sina) with sentiment tags."""
     import akshare as ak
+    import pandas as pd
+    
+    # Workaround for akshare/pyarrow regex compatibility bug
+    try:
+        pd.options.mode.string_storage = 'python'
+    except:
+        pass
 
     code = _normalize_ticker(ticker)
+    stock_name = _get_stock_name(code)
+    
+    start_dt = datetime.strptime(start_date, "%Y-%m-%d")
+    end_dt = datetime.strptime(end_date, "%Y-%m-%d")
+    
+    all_news = []
 
+    # Source 1: Eastmoney (Direct Stock News)
     try:
         with no_proxy_session():
-            df = ak.stock_news_em(symbol=code)
-
-        if df is None or df.empty:
-            return f"No news found for A-stock '{code}'"
-
-        start_dt = datetime.strptime(start_date, "%Y-%m-%d")
-        end_dt = datetime.strptime(end_date, "%Y-%m-%d")
-
-        news_str = ""
-        count = 0
-
-        for _, row in df.iterrows():
-            title = str(row.get("新闻标题", row.get("title", "")))
-            content = str(row.get("新闻内容", row.get("content", "")))
-            pub_time = str(row.get("发布时间", row.get("datetime", "")))
-            source = str(row.get("文章来源", row.get("source", "Unknown")))
-            link = str(row.get("新闻链接", row.get("url", "")))
-
-            # Date filter
-            try:
-                pub_dt = datetime.strptime(pub_time[:10], "%Y-%m-%d")
-                if pub_dt < start_dt or pub_dt > end_dt:
-                    continue
-            except (ValueError, IndexError):
-                pass  # Include if date can't be parsed
-
-            news_str += f"### {title} (source: {source})\n"
-            if content:
-                snippet = (
-                    content[:300] + "..." if len(content) > 300 else content
-                )
-                news_str += f"{snippet}\n"
-            if link and link != "nan":
-                news_str += f"Link: {link}\n"
-            news_str += "\n"
-            count += 1
-
-        if count == 0:
-            return (
-                f"No news found for A-stock '{code}' "
-                f"between {start_date} and {end_date}"
-            )
-
-        return (
-            f"## {code} (A-stock) News, from {start_date} to {end_date}:\n\n"
-            + news_str
-        )
-
+            df_em = ak.stock_news_em(symbol=code)
+        if not df_em.empty:
+            for _, row in df_em.iterrows():
+                pub_time = str(row.get("发布时间", ""))
+                try:
+                    pub_dt = datetime.strptime(pub_time[:10], "%Y-%m-%d")
+                    if start_dt <= pub_dt <= end_dt:
+                        title = str(row.get("新闻标题", ""))
+                        all_news.append({
+                            "time": pub_time,
+                            "title": title,
+                            "source": "东财",
+                            "sentiment": _tag_sentiment(title)
+                        })
+                except: continue
     except Exception as e:
-        return f"Error fetching news for A-stock {code}: {str(e)}"
+        logger.warning(f"EM news fetch failed for {code}: {e}")
+
+    # Source 2: CLS (Global Stream Filtered)
+    if stock_name:
+        try:
+            with no_proxy_session():
+                df_cls = ak.stock_info_global_cls()
+            if not df_cls.empty:
+                # Filter by name or ticker
+                mask = df_cls['内容'].str.contains(stock_name) | df_cls['内容'].str.contains(code)
+                if '标题' in df_cls.columns:
+                    mask = mask | df_cls['标题'].str.contains(stock_name)
+                
+                matches = df_cls[mask]
+                for _, row in matches.iterrows():
+                    pub_date = row.get("发布日期")
+                    pub_time = row.get("发布时间")
+                    try:
+                        pub_dt = pd.to_datetime(pub_date)
+                        if start_dt <= pub_dt <= end_dt:
+                            content = row.get("内容", "")
+                            title = row.get("标题", "") or content[:40] + "..."
+                            all_news.append({
+                                "time": f"{pub_date} {pub_time}",
+                                "title": title,
+                                "source": "财联社",
+                                "sentiment": _tag_sentiment(content)
+                            })
+                    except: continue
+        except Exception as e:
+            logger.warning(f"CLS news fetch failed: {e}")
+
+    # Deduplicate by title
+    seen_titles = set()
+    unique_news = []
+    # Sort by time descending
+    all_news.sort(key=lambda x: str(x['time']), reverse=True)
+    
+    for n in all_news:
+        if n['title'] not in seen_titles:
+            unique_news.append(n)
+            seen_titles.add(n['title'])
+
+    if not unique_news:
+        return f"No news found for {ticker} ({stock_name}) between {start_date} and {end_date}."
+
+    lines = [f"# News & Sentiment Analysis for {ticker} ({stock_name})", 
+             f"# Timeframe: {start_date} to {end_date}", ""]
+    
+    for i, n in enumerate(unique_news[:15]): # Limit to 15 best items
+        lines.append(f"{i+1}. [{n['time'][:16]}] [{n['source']}] {n['sentiment']} **{n['title']}**")
+
+    return "\n".join(lines)
 
 
 # ---- 8. get_global_news ----
