@@ -440,17 +440,17 @@ def get_indicators(
     try:
         data = _load_ohlcv_astock(code, curr_date)
         df = wrap(data)
-        df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
 
         # Trigger stockstats calculation
-        df[indicator]
+        series = df[indicator]
+        df["Date_str"] = df["Date"].dt.strftime("%Y-%m-%d")
 
         # Build date -> value lookup
         ind_dict = {}
         for _, row in df.iterrows():
-            d = row["Date"]
+            d = row["Date_str"]
             v = row[indicator]
-            ind_dict[d] = "N/A" if pd.isna(v) else str(round(float(v), 4))
+            ind_dict[d] = "N/A" if pd.isna(v) else round(float(v), 4)
 
         # Generate output for look_back window
         curr_dt = datetime.strptime(curr_date, "%Y-%m-%d")
@@ -464,12 +464,68 @@ def get_indicators(
             lines.append(f"{ds}: {val}")
             dt -= relativedelta(days=1)
 
+        # --- QUALITATIVE SIGNAL GENERATION (Optimization Point 1) ---
+        signals = []
+        try:
+            latest_val = series.iloc[-1]
+            prev_val = series.iloc[-2] if len(series) > 1 else None
+
+            if indicator == "rsi":
+                if latest_val > 70:
+                    signals.append(f"🔴 RSI={latest_val:.2f}: 严重超买 (Overbought > 70)，存在回调压力。")
+                elif latest_val < 30:
+                    signals.append(f"🟢 RSI={latest_val:.2f}: 严重超卖 (Oversold < 30)，存在反弹机会。")
+                else:
+                    signals.append(f"⚪ RSI={latest_val:.2f}: 处于中性区间。")
+
+            elif indicator == "macd":
+                macds = df["macds"].iloc[-1]
+                macdh = df["macdh"].iloc[-1]
+                prev_macd = df["macd"].iloc[-2]
+                prev_macds = df["macds"].iloc[-2]
+
+                if latest_val > macds and prev_macd <= prev_macds:
+                    signals.append("🟢 MACD 发生【金叉】(Bullish Crossover): 快线向上穿过慢线，趋势转强。")
+                elif latest_val < macds and prev_macd >= prev_macds:
+                    signals.append("🔴 MACD 发生【死叉】(Bearish Crossover): 快线向下穿过慢线，趋势转弱。")
+
+                if macdh > 0:
+                    signals.append(f"📈 MACD 柱状图正向增长 ({macdh:.4f})，多头动能增强。")
+                else:
+                    signals.append(f"📉 MACD 柱状图负向增长 ({macdh:.4f})，空头动能占据主导。")
+
+            elif indicator.endswith("_sma") or indicator.endswith("_ema"):
+                close = df["close"].iloc[-1]
+                if close > latest_val:
+                    signals.append(f"🟢 价格 ({close:.2f}) 位于均线 ({latest_val:.2f}) 之上，获得趋势支撑。")
+                else:
+                    signals.append(f"🔴 价格 ({close:.2f}) 位于均线 ({latest_val:.2f}) 之下，受到均线压制。")
+
+            elif indicator == "boll":
+                ub = df["boll_ub"].iloc[-1]
+                lb = df["boll_lb"].iloc[-1]
+                close = df["close"].iloc[-1]
+                if close > ub:
+                    signals.append(f"🔴 价格 ({close:.2f}) 突破布林带上轨 ({ub:.2f})，极度超买，注意冲高回落。")
+                elif close < lb:
+                    signals.append(f"🟢 价格 ({close:.2f}) 跌破布林带下轨 ({lb:.2f})，极度超卖，关注超跌反弹。")
+                else:
+                    pos = (close - lb) / (ub - lb) * 100 if (ub - lb) != 0 else 50
+                    signals.append(f"⚪ 价格处于布林带通道内，当前位置百分比: {pos:.1f}%。")
+
+        except Exception as sig_e:
+            logger.debug(f"Signal extraction failed for {indicator}: {sig_e}")
+
+        signal_str = "\n".join([f"- {s}" for s in signals]) if signals else "无显著量化信号"
+
         result = (
-            f"## {indicator} values for {code} "
-            f"from {before.strftime('%Y-%m-%d')} to {curr_date}:\n\n"
+            f"## {indicator} Technical Analysis for {code}\n"
+            f"**Timeframe**: {before.strftime('%Y-%m-%d')} to {curr_date}\n\n"
+            f"### 🎯 量化诊断结论 (Quantitative Signals):\n{signal_str}\n\n"
+            f"### 📊 历史数值序列 (Historical Values):\n"
             + "\n".join(lines)
             + "\n\n"
-            + _INDICATOR_DESCRIPTIONS.get(indicator, "")
+            f"**Indicator Info**: {_INDICATOR_DESCRIPTIONS.get(indicator, '')}"
         )
         return result
 
