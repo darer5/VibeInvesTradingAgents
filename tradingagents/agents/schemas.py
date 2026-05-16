@@ -32,11 +32,11 @@ from pydantic import BaseModel, Field
 class PortfolioRating(str, Enum):
     """5-tier rating used by the Research Manager and Portfolio Manager."""
 
-    BUY = "Buy"
-    OVERWEIGHT = "Overweight"
-    HOLD = "Hold"
-    UNDERWEIGHT = "Underweight"
-    SELL = "Sell"
+    BUY = "买入"
+    OVERWEIGHT = "增持"
+    HOLD = "持有"
+    UNDERWEIGHT = "减持"
+    SELL = "卖出"
 
 
 class TraderAction(str, Enum):
@@ -48,9 +48,9 @@ class TraderAction(str, Enum):
     Overweight / Underweight calls happen later at the Portfolio Manager.
     """
 
-    BUY = "Buy"
-    HOLD = "Hold"
-    SELL = "Sell"
+    BUY = "买入"
+    HOLD = "持有"
+    SELL = "卖出"
 
 
 # ---------------------------------------------------------------------------
@@ -69,23 +69,17 @@ class ResearchPlan(BaseModel):
 
     recommendation: PortfolioRating = Field(
         description=(
-            "The investment recommendation. Exactly one of Buy / Overweight / "
-            "Hold / Underweight / Sell. Reserve Hold for situations where the "
-            "evidence on both sides is genuinely balanced; otherwise commit to "
-            "the side with the stronger arguments."
+            "投资建议。必须是 买入 / 增持 / 持有 / 减持 / 卖出 之一。只有在双方证据确实完全均衡时才保留 持有；否则应坚定支持更有说服力的一方。"
         ),
     )
     rationale: str = Field(
         description=(
-            "Conversational summary of the key points from both sides of the "
-            "debate, ending with which arguments led to the recommendation. "
-            "Speak naturally, as if to a teammate."
+            "对辩论双方核心观点的对话式总结，并以推导至最终建议的理由结尾。语气要自然，就像对团队成员说话一样。"
         ),
     )
     strategic_actions: str = Field(
         description=(
-            "Concrete steps for the trader to implement the recommendation, "
-            "including position sizing guidance consistent with the rating."
+            "供交易员执行建议的具体步骤，包括与评级一致的仓位管理指引。"
         ),
     )
 
@@ -93,11 +87,11 @@ class ResearchPlan(BaseModel):
 def render_research_plan(plan: ResearchPlan) -> str:
     """Render a ResearchPlan to markdown for storage and the trader's prompt context."""
     return "\n".join([
-        f"**Recommendation**: {plan.recommendation.value}",
+        f"**建议**: {plan.recommendation.value}",
         "",
-        f"**Rationale**: {plan.rationale}",
+        f"**理由**: {plan.rationale}",
         "",
-        f"**Strategic Actions**: {plan.strategic_actions}",
+        f"**战略行动**: {plan.strategic_actions}",
     ])
 
 
@@ -116,49 +110,48 @@ class TraderProposal(BaseModel):
     """
 
     action: TraderAction = Field(
-        description="The transaction direction. Exactly one of Buy / Hold / Sell.",
+        description="交易动作。必须是 买入 / 持有 / 卖出 之一。",
     )
     reasoning: str = Field(
         description=(
-            "The case for this action, anchored in the analysts' reports and "
-            "the research plan. Two to four sentences."
+            "采取此动作的理由，锚定分析师报告和研究计划。两到四句话。"
         ),
     )
     entry_price: Optional[float] = Field(
         default=None,
-        description="Optional entry price target in the instrument's quote currency.",
+        description="以该标的报价币种计价的可选入场目标价。",
     )
     stop_loss: Optional[float] = Field(
         default=None,
-        description="Optional stop-loss price in the instrument's quote currency.",
+        description="以该标的报价币种计价的可选止损价。",
     )
     position_sizing: Optional[str] = Field(
         default=None,
-        description="Optional sizing guidance, e.g. '5% of portfolio'.",
+        description="可选的仓位指引，例如 '总仓位的 5%'。",
     )
 
 
 def render_trader_proposal(proposal: TraderProposal) -> str:
     """Render a TraderProposal to markdown.
 
-    The trailing ``FINAL TRANSACTION PROPOSAL: **BUY/HOLD/SELL**`` line is
+    The trailing ``最终交易建议: **买入/持有/卖出**`` line is
     preserved for backward compatibility with the analyst stop-signal text
     and any external code that greps for it.
     """
     parts = [
-        f"**Action**: {proposal.action.value}",
+        f"**动作**: {proposal.action.value}",
         "",
-        f"**Reasoning**: {proposal.reasoning}",
+        f"**理由**: {proposal.reasoning}",
     ]
     if proposal.entry_price is not None:
-        parts.extend(["", f"**Entry Price**: {proposal.entry_price}"])
+        parts.extend(["", f"**入场价**: {proposal.entry_price}"])
     if proposal.stop_loss is not None:
-        parts.extend(["", f"**Stop Loss**: {proposal.stop_loss}"])
+        parts.extend(["", f"**止损价**: {proposal.stop_loss}"])
     if proposal.position_sizing:
-        parts.extend(["", f"**Position Sizing**: {proposal.position_sizing}"])
+        parts.extend(["", f"**仓位控制**: {proposal.position_sizing}"])
     parts.extend([
         "",
-        f"FINAL TRANSACTION PROPOSAL: **{proposal.action.value.upper()}**",
+        f"最终交易建议: **{proposal.action.value.upper()}**",
     ])
     return "\n".join(parts)
 
@@ -179,30 +172,26 @@ class PortfolioDecision(BaseModel):
 
     rating: PortfolioRating = Field(
         description=(
-            "The final position rating. Exactly one of Buy / Overweight / Hold / "
-            "Underweight / Sell, picked based on the analysts' debate."
+            "最终仓位评级。必须是 买入 / 增持 / 持有 / 减持 / 卖出 之一，基于分析师的辩论得出。"
         ),
     )
     executive_summary: str = Field(
         description=(
-            "A concise action plan covering entry strategy, position sizing, "
-            "key risk levels, and time horizon. Two to four sentences."
+            "简明扼要的执行计划，涵盖入场策略、仓位大小、关键风险位和时间跨度。两到四句话。"
         ),
     )
     investment_thesis: str = Field(
         description=(
-            "Detailed reasoning anchored in specific evidence from the analysts' "
-            "debate. If prior lessons are referenced in the prompt context, "
-            "incorporate them; otherwise rely solely on the current analysis."
+            "锚定于分析师辩论中具体证据的详细理由。如果提示词上下文中引用了之前的教训，请将其纳入；否则仅依赖当前的分析。"
         ),
     )
     price_target: Optional[float] = Field(
         default=None,
-        description="Optional target price in the instrument's quote currency.",
+        description="以该标的报价币种计价的可选目标价。",
     )
     time_horizon: Optional[str] = Field(
         default=None,
-        description="Optional recommended holding period, e.g. '3-6 months'.",
+        description="可选的建议持有期，例如 '3-6 个月'。",
     )
 
 
@@ -210,19 +199,19 @@ def render_pm_decision(decision: PortfolioDecision) -> str:
     """Render a PortfolioDecision back to the markdown shape the rest of the system expects.
 
     Memory log, CLI display, and saved report files all read this markdown,
-    so the rendered output preserves the exact section headers (``**Rating**``,
-    ``**Executive Summary**``, ``**Investment Thesis**``) that downstream
+    so the rendered output preserves the exact section headers (``**评级**``,
+    ``**执行摘要**``, ``**投资逻辑**``) that downstream
     parsers and the report writers already handle.
     """
     parts = [
-        f"**Rating**: {decision.rating.value}",
+        f"**评级**: {decision.rating.value}",
         "",
-        f"**Executive Summary**: {decision.executive_summary}",
+        f"**执行摘要**: {decision.executive_summary}",
         "",
-        f"**Investment Thesis**: {decision.investment_thesis}",
+        f"**投资逻辑**: {decision.investment_thesis}",
     ]
     if decision.price_target is not None:
-        parts.extend(["", f"**Price Target**: {decision.price_target}"])
+        parts.extend(["", f"**价格目标**: {decision.price_target}"])
     if decision.time_horizon:
-        parts.extend(["", f"**Time Horizon**: {decision.time_horizon}"])
+        parts.extend(["", f"**时间跨度**: {decision.time_horizon}"])
     return "\n".join(parts)

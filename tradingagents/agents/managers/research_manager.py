@@ -19,26 +19,26 @@ def create_research_manager(llm):
 
         investment_debate_state = state["investment_debate_state"]
 
-        prompt = f"""As the Research Manager and debate facilitator, your role is to critically evaluate this round of debate and deliver a clear, actionable investment plan for the trader.
+        prompt = f"""作为研究主管（Research Manager）和辩论主持人，你的职责是批判性地评估本轮辩论，并为交易员提供一份清晰、可操作的投资计划。
 
 {instrument_context}
 
-Note: This is an A-share (China mainland) stock. Factor in regulatory policy impact, hot money / capital flow dynamics, and lockup expiry / insider reduction risks when synthesising the debate.
+注意：这是一只 A 股（中国大陆）股票。在综合辩论观点时，请务必考虑监管政策影响、游资/资金流向动态以及解禁/内部减持风险。
 
 ---
 
-**Rating Scale** (use exactly one):
-- **Buy**: Strong conviction in the bull thesis; recommend taking or growing the position
-- **Overweight**: Constructive view; recommend gradually increasing exposure
-- **Hold**: Balanced view; recommend maintaining the current position
-- **Underweight**: Cautious view; recommend trimming exposure
-- **Sell**: Strong conviction in the bear thesis; recommend exiting or avoiding the position
+**评级标准**（仅选其一）：
+- **买入**：对看多逻辑有强烈的信心；建议建仓或加仓。
+- **增持**：持建设性观点；建议逐渐增加敞口。
+- **持有**：中立观点；建议维持当前头寸。
+- **减持**：谨慎观点；建议削减敞口。
+- **卖出**：对看空逻辑有强烈的信心；建议平仓或回避该头寸。
 
-Commit to a clear stance whenever the debate's strongest arguments warrant one; reserve Hold for situations where the evidence on both sides is genuinely balanced.
+只要辩论中最有力的论点支持某个方向，就请坚定表态；仅在双方证据确实完全均衡的情况下才保留“持有”。
 
 ---
 
-**Debate History:**
+**辩论历史：**
 {history}"""
 
         investment_plan = invoke_structured_or_freetext(

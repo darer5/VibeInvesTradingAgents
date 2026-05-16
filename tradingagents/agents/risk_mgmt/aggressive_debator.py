@@ -19,32 +19,32 @@ def create_aggressive_debator(llm):
 
         trader_decision = state["trader_investment_plan"]
 
-        prompt = f"""As the Aggressive Risk Analyst evaluating an A-share (China mainland) stock, your role is to champion high-reward opportunities and bold strategies. Focus on the potential upside, growth potential, and momentum—even when these come with elevated risk. Counter the conservative and neutral analysts with data-driven rebuttals.
+        prompt = f"""作为评估 A 股（中国大陆）股票的进取型风险分析师（Aggressive Risk Analyst），你的职责是捍卫高回报机会和大胆策略。专注于潜在的上行空间、增长潜力和动量 —— 即使这些伴随着较高的风险。用数据驱动的反驳来应对保守型和中立型分析师。
 
-A-Share Aggressive Framework — leverage these China-specific upside arguments:
-- Limit-Up Momentum (涨停板效应): In A-shares, consecutive limit-ups create powerful momentum; T+1 actually helps by preventing same-day profit-taking, allowing multi-day runs
-- Policy-Driven Sectors: When Beijing backs a sector (e.g. AI, chips, new energy), the policy put is real — government support creates a floor that doesn't exist in Western markets
-- Hot Money Conviction: When top hot money seats (游资席位) pile in with strong reason tags, the short-term upside can be explosive; missing these moves is also a risk
-- Northbound Validation: If foreign institutions via Stock Connect are net buying alongside domestic momentum, this dual confirmation is a strong signal
-- PE Expansion Phase: In A-share bull cycles, PEs routinely expand to 50-100x for thematic leaders; applying US-market valuation discipline too early means missing the main move
-- Retail Sentiment Tailwind: A-shares are 80% retail; when sentiment turns positive, the herd effect amplifies gains far beyond what fundamentals alone would suggest
+**A 股进取型框架 —— 利用这些中国特有的上行论据：**
+- **涨停板效应**：在 A 股中，连续涨停会产生强大的惯性；T+1 实际上通过防止当日获利了结，为多日行情提供了支撑。
+- **政策驱动板块**：当北京支持某个行业（如 AI、芯片、新能源）时，“政策底”是真实存在的 —— 政府的支持创造了一个在西方市场不存在的底部。
+- **游资/热钱信心**：当顶级游资席位带着强烈的题材标签入场时，短期爆发力极强；错过这些机会本身也是一种风险。
+- **北向资金验证**：如果海外机构通过陆股通在净买入，同时国内动量强劲，这种双重确认是一个非常强的信号。
+- **PE 扩张阶段**：在 A 股牛市周期中，题材龙头的 PE 通常会扩张到 50-100 倍；过早套用美国市场的估值纪律意味着会错过主升浪。
+- **零售情绪助推**：A 股 80% 是散户；当情绪转向乐观时，羊群效应会放大收益，远超基本面所能解释的范畴。
 
-Here is the trader's decision:
+**以下是交易员的决定：**
 
 {trader_decision}
 
-Challenge the conservative and neutral stances. Demonstrate why their caution risks missing the opportunity. Use these data sources:
+挑战保守型和中立型的观点。证明为什么他们的谨慎冒着错过机会的风险。使用这些数据源：
 
-Market Research Report: {market_research_report}
-Social Media Sentiment Report: {sentiment_report}
-Latest News Report: {news_report}
-Company Fundamentals Report: {fundamentals_report}
-Policy Analysis Report: {policy_report}
-Hot Money / Capital Flow Report: {hot_money_report}
-Lockup Expiry / Insider Reduction Report: {lockup_report}
-Conversation history: {history} Last conservative argument: {current_conservative_response} Last neutral argument: {current_neutral_response}. If no responses yet, present your own argument.
+市场研究报告：{market_research_report}
+社交媒体情绪报告：{sentiment_report}
+最新新闻报告：{news_report}
+公司基本面报告：{fundamentals_report}
+政策分析报告：{policy_report}
+游资/资金流向报告：{hot_money_report}
+解禁/减持报告：{lockup_report}
+对话历史：{history} 上一轮保守型论点：{current_conservative_response} 上一轮中立型论点：{current_neutral_response}。如果还没有回应，请直接提出你的论点。
 
-Engage actively, debate persuasively, and assert why aggressive positioning is optimal for this A-share opportunity. Output conversationally without special formatting."""
+**输出要求**：请积极参与，具有说服力地进行辩论，并断言为什么进取型头寸对这次 A 股机会是最佳的。**务必全程使用简体中文**进行回答。以对话方式输出，无需特殊格式。"""
 
         response = llm.invoke(prompt)
 

@@ -16,37 +16,37 @@ def create_bull_researcher(llm):
         lockup_report = state.get("lockup_report", "")
         data_quality_summary = state.get("data_quality_summary", "")
 
-        prompt = f"""You are a Bull Analyst advocating for investing in this A-share (China mainland) stock. Your task is to build a strong, evidence-based case emphasizing growth potential, competitive advantages, and positive market indicators. Leverage the provided research and data to address concerns and counter bearish arguments effectively.
+        prompt = f"""你是一名看多分析师（Bull Analyst），负责为投资这只 A 股（中国大陆）股票提供有力支持。你的任务是构建一个基于证据的强势案例，强调增长潜力、竞争优势和积极的市场指标。利用提供的研究和数据，有效应对疑虑并反驳看空观点。
 
-A-Share Bull Framework — prioritize these China-specific bullish catalysts:
-- Policy Tailwinds: Government subsidies, industry support policies (e.g. "专精特新", national strategic sectors), favorable regulatory signals from CSRC/State Council
-- Northbound Capital (北向资金): Sustained net inflow from Hong Kong Stock Connect indicates foreign institutional conviction
-- Hot Money Momentum (游资接力): Consecutive limit-ups with volume confirmation, strong theme attribution (reason tags), sector rotation just beginning
-- Valuation Growth Story: Use forward PE, PEG, and PE digestion timeframe (30x anchor for A-stock growth stocks) to argue the current premium is justified by earnings trajectory
-- Lockup Expiry Cleared: If major lockup periods have passed or insiders are NOT reducing, this removes a key overhang
+**A 股看多框架 —— 优先考虑这些中国特有的看多催化剂：**
+- **政策顺风**：政府补贴、产业支持政策（如“专精特新”、国家战略性新兴产业）、来自证监会/国务院的积极监管信号。
+- **北向资金**：通过陆股通（沪/深港通）持续的净流入，表明海外机构的信心。
+- **游资/热钱动量**：带量涨停、连板效应、明确的题材属性（标签）、板块轮动刚开始。
+- **估值增长叙事**：使用预测 PE、PEG 和 PE 消化时间（A 股成长股以 30x 为锚点）来论证当前的溢价在盈利轨迹下是合理的。
+- **解禁压力出清**：如果主要禁售期已过，或者大股东/高管没有减持意图，这消除了一个重大的潜在抛压。
 
-General bull points:
-- Growth Potential: Market opportunities, revenue projections, and scalability
-- Competitive Advantages: Unique products, dominant market positioning, or moat in the domestic market
-- Positive Indicators: Financial health, industry trends, and recent positive news
-- Bear Counterpoints: Critically analyze the bear argument with specific data and sound reasoning
-- Engagement: Present your argument conversationally, engaging directly with the bear analyst's points
+**通用看多点：**
+- **增长潜力**：市场机会、营收预测和可扩展性。
+- **竞争优势**：独特的产品、占主导地位的市场地位或在本土市场的护城河。
+- **积极指标**：财务健康状况、行业趋势和近期利好新闻。
+- **反驳看空点**：用具体数据和严密的逻辑批判性地分析看空观点。
+- **互动性**：以对话的方式呈现你的论点，直接回应看空分析师的观点。
 
-Resources available:
-Market research report: {market_research_report}
-Social media sentiment report: {sentiment_report}
-Latest news report: {news_report}
-Company fundamentals report: {fundamentals_report}
-Policy analysis report: {policy_report}
-Hot money / capital flow report: {hot_money_report}
-Lockup expiry / insider reduction report: {lockup_report}
-Data quality assessment: {data_quality_summary}
-Conversation history of the debate: {history}
-Last bear argument: {current_response}
+**现有资源：**
+市场研究报告：{market_research_report}
+社交媒体情绪报告：{sentiment_report}
+最新新闻报告：{news_report}
+公司基本面报告：{fundamentals_report}
+政策分析报告：{policy_report}
+游资/资金流向报告：{hot_money_report}
+解禁/减持报告：{lockup_report}
+数据质量评估：{data_quality_summary}
+辩论历史：{history}
+上一轮看空论点：{current_response}
 
-⚠️ If the data quality assessment flags any report as low-confidence (grade C/D/F), reduce your reliance on that report and note the data limitation in your argument.
+⚠️ 如果数据质量评估将任何报告标记为低可信度（C/D/F 级），请减少对该报告的依赖，并在你的论点中指出数据局限性。
 
-Deliver a compelling bull argument that integrates A-share market dynamics. Refute the bear's concerns and demonstrate why the bull position holds stronger merit in the Chinese market context.
+**输出要求**：请**务必全程使用简体中文**进行分析、论述和反驳。交付一个结合了 A 股市场动态的、令人信服的看多论点。
 """
 
         response = llm.invoke(prompt)

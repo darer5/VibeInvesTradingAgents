@@ -22,44 +22,44 @@ from tradingagents.graph.signal_processing import SignalProcessor
 @pytest.mark.unit
 class TestParseRating:
     def test_explicit_label_buy(self):
-        assert parse_rating("Rating: Buy\nReasoning here.") == "Buy"
+        assert parse_rating("评级: 买入\nReasoning here.") == "买入"
 
     def test_explicit_label_overweight(self):
-        assert parse_rating("Rating: Overweight\nDetails.") == "Overweight"
+        assert parse_rating("评级: 增持\nDetails.") == "增持"
 
     def test_explicit_label_with_markdown_bold_value(self):
         # Regression: Rating: **Sell** — markdown around the value.
-        assert parse_rating("Rating: **Sell**\nExit immediately.") == "Sell"
+        assert parse_rating("评级: **卖出**\nExit immediately.") == "卖出"
 
     def test_explicit_label_with_markdown_bold_label(self):
-        assert parse_rating("**Rating**: Underweight\nTrim exposure.") == "Underweight"
+        assert parse_rating("**评级**: 减持\nTrim exposure.") == "减持"
 
     def test_rendered_pm_markdown_shape(self):
         # The exact shape produced by render_pm_decision must always parse.
         text = (
-            "**Rating**: Buy\n\n"
-            "**Executive Summary**: Enter at $189-192, 6% portfolio cap.\n\n"
-            "**Investment Thesis**: AI capex cycle intact; institutional flows constructive."
+            "**评级**: 买入\n\n"
+            "**执行摘要**: Enter at $189-192, 6% portfolio cap.\n\n"
+            "**投资逻辑**: AI capex cycle intact; institutional flows constructive."
         )
-        assert parse_rating(text) == "Buy"
+        assert parse_rating(text) == "买入"
 
     def test_explicit_label_wins_over_prose_with_markdown(self):
         text = (
             "The buy thesis is weakened by guidance.\n"
-            "Rating: **Sell**\n"
+            "评级: **卖出**\n"
             "Exit before earnings."
         )
-        assert parse_rating(text) == "Sell"
+        assert parse_rating(text) == "卖出"
 
     def test_no_rating_returns_default(self):
-        assert parse_rating("No clear directional signal at this time.") == "Hold"
+        assert parse_rating("No clear directional signal at this time.") == "持有"
 
     def test_no_rating_custom_default(self):
-        assert parse_rating("Plain prose.", default="Underweight") == "Underweight"
+        assert parse_rating("Plain prose.", default="减持") == "减持"
 
     def test_all_five_tiers_recognised(self):
         for r in RATINGS_5_TIER:
-            assert parse_rating(f"Rating: {r}") == r
+            assert parse_rating(f"评级: {r}") == r
 
 
 # ---------------------------------------------------------------------------
@@ -71,8 +71,8 @@ class TestParseRating:
 class TestSignalProcessor:
     def test_returns_rating_from_pm_markdown(self):
         sp = SignalProcessor()
-        md = "**Rating**: Overweight\n\n**Executive Summary**: Build gradually."
-        assert sp.process_signal(md) == "Overweight"
+        md = "**评级**: 增持\n\n**执行摘要**: Build gradually."
+        assert sp.process_signal(md) == "增持"
 
     def test_makes_no_llm_calls(self):
         """SignalProcessor must not invoke the LLM it was constructed with —
@@ -81,10 +81,10 @@ class TestSignalProcessor:
 
         llm = MagicMock()
         sp = SignalProcessor(llm)
-        sp.process_signal("Rating: Buy\nDetails.")
+        sp.process_signal("评级: 买入\nDetails.")
         llm.invoke.assert_not_called()
         llm.with_structured_output.assert_not_called()
 
     def test_default_when_no_rating_present(self):
         sp = SignalProcessor()
-        assert sp.process_signal("Plain prose without a recommendation.") == "Hold"
+        assert sp.process_signal("Plain prose without a recommendation.") == "持有"

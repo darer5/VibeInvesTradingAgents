@@ -17,17 +17,17 @@ from typing import Tuple
 
 # Canonical, ordered 5-tier scale (most bullish to most bearish).
 RATINGS_5_TIER: Tuple[str, ...] = (
-    "Buy", "Overweight", "Hold", "Underweight", "Sell",
+    "买入", "增持", "持有", "减持", "卖出",
 )
 
 _RATING_SET = {r.lower() for r in RATINGS_5_TIER}
 
-# Matches "Rating: X" / "rating - X" / "Rating: **X**" — tolerates markdown
+# Matches "Rating: X" / "评级: X" / "rating - X" / "Rating: **X**" — tolerates markdown
 # bold wrappers and either a colon or hyphen separator.
-_RATING_LABEL_RE = re.compile(r"rating.*?[:\-][\s*]*(\w+)", re.IGNORECASE)
+_RATING_LABEL_RE = re.compile(r"(rating|评级).*?[:\-][\s*]*(\w+)", re.IGNORECASE)
 
 
-def parse_rating(text: str, default: str = "Hold") -> str:
+def parse_rating(text: str, default: str = "持有") -> str:
     """Heuristically extract a 5-tier rating from prose text.
 
     Two-pass strategy:

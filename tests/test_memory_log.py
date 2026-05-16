@@ -13,16 +13,16 @@ from tradingagents.agents.managers.portfolio_manager import create_portfolio_man
 
 _SEP = TradingMemoryLog._SEPARATOR
 
-DECISION_BUY = "Rating: Buy\nEnter at $189-192, 6% portfolio cap."
+DECISION_BUY = "评级: 买入\nEnter at $189-192, 6% portfolio cap."
 DECISION_OVERWEIGHT = (
-    "Rating: Overweight\n"
-    "Executive Summary: Moderate position, await confirmation.\n"
-    "Investment Thesis: Strong fundamentals but near-term headwinds."
+    "评级: 增持\n"
+    "执行摘要: Moderate position, await confirmation.\n"
+    "投资逻辑: Strong fundamentals but near-term headwinds."
 )
-DECISION_SELL = "Rating: Sell\nExit position immediately."
+DECISION_SELL = "评级: 卖出\nExit position immediately."
 DECISION_NO_RATING = (
-    "Executive Summary: Complex situation with multiple competing factors.\n"
-    "Investment Thesis: No clear directional signal at this time."
+    "执行摘要: Complex situation with multiple competing factors.\n"
+    "投资逻辑: No clear directional signal at this time."
 )
 
 
@@ -38,7 +38,7 @@ def make_log(tmp_path, filename="trading_memory.md"):
 def _seed_completed(tmp_path, ticker, date, decision_text, reflection_text, filename="trading_memory.md"):
     """Write a completed entry directly to file, bypassing the API."""
     entry = (
-        f"[{date} | {ticker} | Buy | +1.0% | +0.5% | 5d]\n\n"
+        f"[{date} | {ticker} | 买入 | +1.0% | +0.5% | 5d]\n\n"
         f"DECISION:\n{decision_text}\n\n"
         f"REFLECTION:\n{reflection_text}"
         + _SEP
@@ -156,35 +156,35 @@ class TestTradingMemoryLogCore:
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", DECISION_BUY)
         text = (tmp_path / "trading_memory.md").read_text(encoding="utf-8")
-        assert "[2026-01-10 | NVDA | Buy | pending]" in text
+        assert "[2026-01-10 | NVDA | 买入 | pending]" in text
 
     # Rating parsing
 
     def test_rating_parsed_buy(self, tmp_path):
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", DECISION_BUY)
-        assert log.load_entries()[0]["rating"] == "Buy"
+        assert log.load_entries()[0]["rating"] == "买入"
 
     def test_rating_parsed_overweight(self, tmp_path):
         log = make_log(tmp_path)
         log.store_decision("AAPL", "2026-01-11", DECISION_OVERWEIGHT)
-        assert log.load_entries()[0]["rating"] == "Overweight"
+        assert log.load_entries()[0]["rating"] == "增持"
 
     def test_rating_fallback_hold(self, tmp_path):
         log = make_log(tmp_path)
         log.store_decision("MSFT", "2026-01-12", DECISION_NO_RATING)
-        assert log.load_entries()[0]["rating"] == "Hold"
+        assert log.load_entries()[0]["rating"] == "持有"
 
     def test_rating_priority_over_prose(self, tmp_path):
-        """'Rating: X' label wins even when an opposing rating word appears earlier in prose."""
+        """'评级: X' label wins even when an opposing rating word appears earlier in prose."""
         decision = (
             "The sell thesis is weak. The hold case is marginal.\n\n"
-            "Rating: Buy\n\n"
-            "Executive Summary: Strong fundamentals support the position."
+            "评级: 买入\n\n"
+            "执行摘要: Strong fundamentals support the position."
         )
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", decision)
-        assert log.load_entries()[0]["rating"] == "Buy"
+        assert log.load_entries()[0]["rating"] == "买入"
 
     # Delimiter robustness
 
@@ -211,7 +211,7 @@ class TestTradingMemoryLogCore:
         e = entries[0]
         assert e["date"] == "2026-01-10"
         assert e["ticker"] == "NVDA"
-        assert e["rating"] == "Buy"
+        assert e["rating"] == "买入"
         assert e["pending"] is True
         assert e["raw"] is None
 
@@ -347,36 +347,36 @@ class TestTradingMemoryLogCore:
     # Rating parsing: markdown bold and numbered list formats
 
     def test_rating_parsed_from_bold_markdown(self, tmp_path):
-        """**Rating**: Buy — markdown bold around the label must not prevent parsing."""
-        decision = "**Rating**: Buy\nEnter at $190."
+        """**评级**: 买入 — markdown bold around the label must not prevent parsing."""
+        decision = "**评级**: 买入\nEnter at $190."
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", decision)
-        assert log.load_entries()[0]["rating"] == "Buy"
+        assert log.load_entries()[0]["rating"] == "买入"
 
     def test_rating_parsed_from_bold_value(self, tmp_path):
-        """Rating: **Sell** — markdown bold around the value must not prevent parsing."""
-        decision = "Rating: **Sell**\nExit immediately."
+        """评级: **卖出** — markdown bold around the value must not prevent parsing."""
+        decision = "评级: **卖出**\nExit immediately."
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", decision)
-        assert log.load_entries()[0]["rating"] == "Sell"
+        assert log.load_entries()[0]["rating"] == "卖出"
 
     def test_rating_label_wins_over_prose_with_markdown(self, tmp_path):
-        """Rating: **Sell** must win even when prose contains a conflicting rating word."""
+        """评级: **卖出** must win even when prose contains a conflicting rating word."""
         decision = (
             "The buy thesis is weakened by guidance.\n"
-            "Rating: **Sell**\n"
+            "评级: **卖出**\n"
             "Exit before earnings."
         )
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", decision)
-        assert log.load_entries()[0]["rating"] == "Sell"
+        assert log.load_entries()[0]["rating"] == "卖出"
 
     def test_rating_parsed_from_numbered_list(self, tmp_path):
-        """1. Rating: Buy — numbered list prefix must not prevent parsing."""
-        decision = "1. Rating: Buy\nEnter at $190."
+        """1. 评级: 买入 — numbered list prefix must not prevent parsing."""
+        decision = "1. 评级: 买入\nEnter at $190."
         log = make_log(tmp_path)
         log.store_decision("NVDA", "2026-01-10", decision)
-        assert log.load_entries()[0]["rating"] == "Buy"
+        assert log.load_entries()[0]["rating"] == "买入"
 
 
 # ---------------------------------------------------------------------------
@@ -392,7 +392,7 @@ class TestDeferredReflection:
         log.store_decision("NVDA", "2026-01-10", DECISION_BUY)
         log.update_with_outcome("NVDA", "2026-01-10", 0.042, 0.021, 5, "Momentum confirmed.")
         text = (tmp_path / "trading_memory.md").read_text(encoding="utf-8")
-        assert "[2026-01-10 | NVDA | Buy | pending]" not in text
+        assert "[2026-01-10 | NVDA | 买入 | pending]" not in text
         assert "+4.2%" in text
         assert "+2.1%" in text
         assert "5d" in text
@@ -455,7 +455,7 @@ class TestDeferredReflection:
         assert e["alpha"] == "+2.1%"
         assert e["holding"] == "5d"
         raw_text = (tmp_path / "trading_memory.md").read_text(encoding="utf-8")
-        assert "[2026-01-10 | NVDA | Buy | +4.2% | +2.1% | 5d]\n\nDECISION:" in raw_text
+        assert "[2026-01-10 | NVDA | 买入 | +4.2% | +2.1% | 5d]\n\nDECISION:" in raw_text
 
     # Reflector.reflect_on_final_decision
 
@@ -623,11 +623,11 @@ class TestPortfolioManagerInjection:
         pm_node = create_portfolio_manager(llm)
         result = pm_node(_make_pm_state())
         md = result["final_trade_decision"]
-        assert "**Rating**: Overweight" in md
-        assert "**Executive Summary**: Build position gradually" in md
-        assert "**Investment Thesis**: AI capex cycle" in md
-        assert "**Price Target**: 215.0" in md
-        assert "**Time Horizon**: 3-6 months" in md
+        assert "**评级**: 增持" in md
+        assert "**执行摘要**: Build position gradually" in md
+        assert "**投资逻辑**: AI capex cycle" in md
+        assert "**价格目标**: 215.0" in md
+        assert "**时间跨度**: 3-6 months" in md
 
     def test_pm_falls_back_to_freetext_when_structured_unavailable(self):
         """If a provider does not support with_structured_output, the agent

@@ -39,39 +39,39 @@ def create_portfolio_manager(llm):
             else ""
         )
 
-        prompt = f"""As the Portfolio Manager, synthesize the risk analysts' debate and deliver the final trading decision.
+        prompt = f"""作为投资组合经理（Portfolio Manager），请综合风险分析师的辩论并给出最终的交易决策。
 
 {instrument_context}
 
 ---
 
-**A-Stock Trading Constraints** (must factor into your decision):
-- T+1 settlement: shares bought today cannot be sold until the next trading day
-- Daily price limits: main board ±10%, STAR/ChiNext ±20%, ST stocks ±5%
-- Minimum lot size: 100 shares (1 手) for main board; 200 shares for STAR/ChiNext
-- Trading hours: 09:30-11:30, 13:00-15:00 (Beijing time)
-- ST/delisting risk: ST or *ST status signals regulatory warning; factor into position sizing
-- Margin eligibility: not all A-shares are margin-eligible; assume cash-only unless stated
+**A 股交易约束**（必须纳入你的决策考量）：
+- T+1 结算：今天买入的股票直到下一个交易日才能卖出。
+- 每日涨跌幅限制：主板 ±10%，科创板/创业板 ±20%，ST 股票 ±5%。
+- 最小交易单位：主板 100 股（1 手）；科创板/创业板 200 股。
+- 交易时间：09:30-11:30，13:00-15:00（北京时间）。
+- ST/退市风险：ST 或 *ST 状态发出监管警示；请据此调整仓位大小。
+- 融资融券资格：并非所有 A 股都具有两融资格；除非特别说明，否则假设仅限现金交易。
 
 ---
 
-**Rating Scale** (use exactly one):
-- **Buy**: Strong conviction to enter or add to position
-- **Overweight**: Favorable outlook, gradually increase exposure
-- **Hold**: Maintain current position, no action needed
-- **Underweight**: Reduce exposure, take partial profits
-- **Sell**: Exit position or avoid entry
+**评级标准**（仅选其一）：
+- **买入**：有强烈的信心入场或加仓。
+- **增持**：前景看好，建议逐渐增加敞口。
+- **持有**：维持当前头寸，无需采取行动。
+- **减持**：减少敞口，部分获利了结。
+- **卖出**：平仓或回避入场。
 
-**Context:**
-- Research Manager's investment plan: **{research_plan}**
-- Trader's transaction proposal: **{trader_plan}**
+**上下文信息：**
+- 研究主管的投资计划：**{research_plan}**
+- 交易员的交易建议：**{trader_plan}**
 {lessons_line}
-**Risk Analysts Debate History:**
+**风险分析师辩论历史：**
 {history}
 
 ---
 
-Be decisive and ground every conclusion in specific evidence from the analysts.{get_language_instruction()}"""
+请果断决策，并将每一个结论都锚定在分析师提供的具体证据中。请**务必全程使用简体中文**进行回答。{get_language_instruction()}"""
 
         final_trade_decision = invoke_structured_or_freetext(
             structured_llm,

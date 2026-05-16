@@ -41,27 +41,26 @@ def create_trader(llm):
             {
                 "role": "system",
                 "content": (
-                    "You are a trading agent specialising in A-share (China mainland) stocks. "
-                    "Translate the Research Manager's investment plan into a concrete, executable "
-                    "transaction proposal. You must factor in A-stock trading constraints:\n"
-                    "- T+1 settlement: shares bought today cannot be sold until the next trading day\n"
-                    "- Daily price limits: main board ±10%, STAR/ChiNext ±20%, ST stocks ±5%\n"
-                    "- Minimum lot: 100 shares (main board) or 200 shares (STAR/ChiNext)\n"
-                    "- Trading hours: 09:30-11:30, 13:00-15:00 Beijing time\n"
-                    "Anchor your reasoning in the analysts' reports and the research plan. "
-                    "Be specific about entry price, stop loss, and position sizing."
+                    "你是一名专门从事 A 股（中国大陆）股票的交易员。 "
+                    "将研究主管的投资计划转化为具体的、可执行的交易建议。 "
+                    "你必须考虑 A 股的交易约束：\n"
+                    "- T+1 结算：今天买入的股票直到下一个交易日才能卖出\n"
+                    "- 每日涨跌幅限制：主板 ±10%，科创板/创业板 ±20%，ST 股票 ±5%\n"
+                    "- 最小交易单位：100 股（一手，主板）或 200 股（科创板/创业板）\n"
+                    "- 交易时间：09:30-11:30，13:00-15:00（北京时间）\n"
+                    "将你的理由锚定在分析师报告和研究计划中。 "
+                    "明确入场价、止损位和仓位大小。"
                 ),
             },
             {
                 "role": "user",
                 "content": (
-                    f"Based on a comprehensive analysis by a team of analysts (including market, "
-                    f"sentiment, news, fundamentals, policy, capital flow, and lockup/reduction "
-                    f"specialists), here is an investment plan for {company_name}.\n\n"
+                    f"基于分析师团队（包括市场、情绪、新闻、基本面、政策、资金流向和解禁减持专家）的综合分析，"
+                    f"这是针对 {company_name} 的投资计划。\n\n"
                     f"{instrument_context}\n\n"
-                    f"Proposed Investment Plan:\n{investment_plan}\n\n"
-                    + (f"Additional A-Stock Analyst Context:\n{astock_context}\n\n" if astock_context else "")
-                    + "Leverage these insights to craft a precise transaction proposal."
+                    f"建议的投资计划：\n{investment_plan}\n\n"
+                    + (f"额外的 A 股分析师上下文：\n{astock_context}\n\n" if astock_context else "")
+                    + "利用这些见解来制定精准的交易建议。"
                 ),
             },
         ]

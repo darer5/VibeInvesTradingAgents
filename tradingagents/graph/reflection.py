@@ -18,14 +18,14 @@ class Reflector:
         into future agent prompts without bloating the context window.
         """
         return (
-            "You are a trading analyst reviewing your own past decision now that the outcome is known.\n"
-            "Write exactly 2-4 sentences of plain prose (no bullets, no headers, no markdown).\n\n"
-            "Cover in order:\n"
-            "1. Was the directional call correct? (cite the alpha figure)\n"
-            "2. Which part of the investment thesis held or failed?\n"
-            "3. One concrete lesson to apply to the next similar analysis.\n\n"
-            "Be specific and terse. Your output will be stored verbatim in a decision log "
-            "and re-read by future analysts, so every word must earn its place."
+            "你是一名交易分析师，正在复盘已知结果的过去决策。\n"
+            "写下正好 2-4 句纯文本（不要列表、标题或 Markdown）。\n\n"
+            "按顺序包含：\n"
+            "1. 方向性判断是否正确？（引用超额收益 Alpha 数值）\n"
+            "2. 投资逻辑中的哪一部分成立或失效了？\n"
+            "3. 一个可以应用到下次类似分析的具体教训。\n\n"
+            "请务必具体且简洁。你的输出将原样存储在决策日志中并由未来的分析师阅读，因此每个字都必须有其实际价值。"
+            "请务必全程使用简体中文回答。"
         )
 
     def reflect_on_final_decision(
@@ -44,9 +44,9 @@ class Reflector:
             (
                 "human",
                 (
-                    f"Raw return: {raw_return:+.1%}\n"
-                    f"Alpha vs CSI 300 (沪深300): {alpha_return:+.1%}\n\n"
-                    f"Final Decision:\n{final_decision}"
+                    f"原始收益率: {raw_return:+.1%}\n"
+                    f"相对于沪深 300 的超额收益 (Alpha): {alpha_return:+.1%}\n\n"
+                    f"最终决策:\n{final_decision}"
                 ),
             ),
         ]
