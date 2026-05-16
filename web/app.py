@@ -30,7 +30,7 @@ from web.runner import run_analysis_in_thread  # noqa: E402
 # ── Page config ──────────────────────────────────────────────────────────────
 
 st.set_page_config(
-    page_title="TradingAgents-Astock A股分析",
+    page_title="VibeInvesTradingAgents A股分析",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -440,7 +440,7 @@ letter-spacing: -0.05em;
 line-height: 1;
 margin-bottom: 2rem;
 ">
-TRADING<span style="color: var(--primary);">AGENTS</span>
+VibeInves<span style="color: var(--primary);">TradingAgents</span>
 </div>
 <div class="glass-card" style="max-width: 650px; position: relative;">
 <div style="

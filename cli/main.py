@@ -669,19 +669,26 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
     if final_state.get("investment_debate_state"):
         research_dir = save_path / "2_research"
         debate = final_state["investment_debate_state"]
+        core_conflicts = final_state.get("core_conflicts", "")
+        
         research_parts = []
-        if debate.get("bull_history"):
-            research_dir.mkdir(exist_ok=True)
-            (research_dir / "bull.md").write_text(debate["bull_history"], encoding="utf-8")
-            research_parts.append(("看多研究员", debate["bull_history"]))
-        if debate.get("bear_history"):
-            research_dir.mkdir(exist_ok=True)
-            (research_dir / "bear.md").write_text(debate["bear_history"], encoding="utf-8")
-            research_parts.append(("看空研究员", debate["bear_history"]))
+        if core_conflicts:
+            research_parts.append(("投研核心矛盾提炼", core_conflicts))
+        
+        if debate.get("bull_opening"):
+            research_parts.append(("看多研究员 - 开场立论", debate["bull_opening"]))
+        if debate.get("bear_opening"):
+            research_parts.append(("看空研究员 - 开场立论", debate["bear_opening"]))
+        if debate.get("bull_rebuttal"):
+            research_parts.append(("看多研究员 - 互相反驳", debate["bull_rebuttal"]))
+        if debate.get("bear_rebuttal"):
+            research_parts.append(("看空研究员 - 互相反驳", debate["bear_rebuttal"]))
+        
         if debate.get("judge_decision"):
             research_dir.mkdir(exist_ok=True)
             (research_dir / "manager.md").write_text(debate["judge_decision"], encoding="utf-8")
             research_parts.append(("研究主管", debate["judge_decision"]))
+            
         if research_parts:
             content = "\n\n".join(f"### {name}\n{text}" for name, text in research_parts)
             sections.append(f"## II. 投研团队决策\n\n{content}")

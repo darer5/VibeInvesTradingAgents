@@ -112,6 +112,9 @@ class GraphSetup:
         )
 
         # Create researcher and manager nodes
+        from tradingagents.agents.utils.conflict_extractor import create_conflict_extractor
+        conflict_extractor_node = create_conflict_extractor(self.deep_thinking_llm)
+        
         bull_researcher_node = create_bull_researcher(self.quick_thinking_llm)
         bear_researcher_node = create_bear_researcher(self.quick_thinking_llm)
         research_manager_node = create_research_manager(self.deep_thinking_llm)
@@ -136,6 +139,7 @@ class GraphSetup:
 
         # Add quality gate + other nodes
         workflow.add_node("Quality Gate", quality_gate_node)
+        workflow.add_node("Conflict Extractor", conflict_extractor_node)
         workflow.add_node("Bull Researcher", bull_researcher_node)
         workflow.add_node("Bear Researcher", bear_researcher_node)
         workflow.add_node("Research Manager", research_manager_node)
@@ -164,14 +168,15 @@ class GraphSetup:
             )
             workflow.add_edge(current_tools, current_analyst)
 
-            # Connect to next analyst or to Bull Researcher if this is the last analyst
+            # Connect to next analyst or to Quality Gate if this is the last analyst
             if i < len(selected_analysts) - 1:
                 next_analyst = f"{selected_analysts[i+1].capitalize()} Analyst"
                 workflow.add_edge(current_clear, next_analyst)
             else:
                 workflow.add_edge(current_clear, "Quality Gate")
 
-        workflow.add_edge("Quality Gate", "Bull Researcher")
+        workflow.add_edge("Quality Gate", "Conflict Extractor")
+        workflow.add_edge("Conflict Extractor", "Bull Researcher")
 
         # Add remaining edges
         workflow.add_conditional_edges(
@@ -179,6 +184,7 @@ class GraphSetup:
             self.conditional_logic.should_continue_debate,
             {
                 "Bear Researcher": "Bear Researcher",
+                "Bull Researcher": "Bull Researcher", # Re-entry for Rebuttal
                 "Research Manager": "Research Manager",
             },
         )
@@ -187,6 +193,7 @@ class GraphSetup:
             self.conditional_logic.should_continue_debate,
             {
                 "Bull Researcher": "Bull Researcher",
+                "Bear Researcher": "Bear Researcher", # Re-entry for Rebuttal
                 "Research Manager": "Research Manager",
             },
         )

@@ -5,6 +5,11 @@ from langgraph.graph import MessagesState
 
 # Researcher team state
 class InvestDebateState(TypedDict):
+    core_conflicts: Annotated[str, "Extracted core logical contradictions"]
+    bull_opening: Annotated[str, "Bullish opening statement"]
+    bear_opening: Annotated[str, "Bearish opening statement"]
+    bull_rebuttal: Annotated[str, "Bullish rebuttal to Bear opening"]
+    bear_rebuttal: Annotated[str, "Bearish rebuttal to Bull opening"]
     bull_history: Annotated[
         str, "Bullish Conversation history"
     ]  # Bullish Conversation history
@@ -62,6 +67,7 @@ class AgentState(MessagesState):
 
     # data quality gate
     data_quality_summary: Annotated[str, "Quality gate assessment of all analyst reports (hard checks + LLM review)"]
+    core_conflicts: Annotated[str, "Top 2-4 core logical contradictions extracted from reports"]
 
     # researcher team discussion step
     investment_debate_state: Annotated[

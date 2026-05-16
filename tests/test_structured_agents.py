@@ -168,13 +168,18 @@ class TestTraderAgent:
 def _make_rm_state():
     return {
         "company_of_interest": "NVDA",
+        "core_conflicts": "Conflict 1: Growth vs Val.",
         "investment_debate_state": {
+            "bull_opening": "Bull Opening",
+            "bear_opening": "Bear Opening",
+            "bull_rebuttal": "Bull Rebuttal",
+            "bear_rebuttal": "Bear Rebuttal",
             "history": "Bull and bear arguments here.",
             "bull_history": "Bull says...",
             "bear_history": "Bear says...",
             "current_response": "",
             "judge_decision": "",
-            "count": 1,
+            "count": 4,
         },
     }
 

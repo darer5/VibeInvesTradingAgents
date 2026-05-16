@@ -22,7 +22,7 @@ font-weight: 700;
 letter-spacing: -0.04em;
 line-height: 1;
 ">
-TRADING<span style="color: var(--primary);">AGENTS</span>
+VibeInves<span style="color: var(--primary);">TradingAgents</span>
 </div>
 <div style="
 font-family: 'JetBrains Mono', monospace;
@@ -39,7 +39,7 @@ margin-top: 1.2rem;
 font-size: 0.7rem;
 color: #444;
 ">
-by <a href="https://github.com/simonlin1212" style="color: #666; text-decoration:none; border-bottom: 1px solid #222;">simonlin1212</a>
+by <a href="https://github.com/darer5" style="color: #666; text-decoration:none; border-bottom: 1px solid #222;">darer5</a>
 </div>
 </div>""",
         unsafe_allow_html=True,

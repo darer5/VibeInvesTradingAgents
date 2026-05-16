@@ -68,15 +68,37 @@ class ConditionalLogic:
         return "Msg Clear Lockup"
 
     def should_continue_debate(self, state: AgentState) -> str:
-        """Determine if debate should continue."""
+        """Determine if debate should continue.
+        
+        Structured Flow (Courtroom Model):
+        Phase 1: Bull Opening -> Bear Opening
+        Phase 2: Bull Rebuttal -> Bear Rebuttal
+        Phase 3: Research Manager
+        """
+        debate = state["investment_debate_state"]
+        bull_opening = debate.get("bull_opening")
+        bear_opening = debate.get("bear_opening")
+        bull_rebuttal = debate.get("bull_rebuttal")
+        bear_rebuttal = debate.get("bear_rebuttal")
 
-        if (
-            state["investment_debate_state"]["count"] >= 2 * self.max_debate_rounds
-        ):  # 3 rounds of back-and-forth between 2 agents
-            return "Research Manager"
-        if state["investment_debate_state"]["current_response"].startswith("Bull"):
+        # Start with Bull Opening
+        if not bull_opening:
+            return "Bull Researcher"
+        
+        # Then Bear Opening
+        if not bear_opening:
             return "Bear Researcher"
-        return "Bull Researcher"
+        
+        # Then Bull Rebuttal (Phase 2)
+        if not bull_rebuttal:
+            return "Bull Researcher"
+        
+        # Then Bear Rebuttal
+        if not bear_rebuttal:
+            return "Bear Researcher"
+
+        # End debate
+        return "Research Manager"
 
     def should_continue_risk_analysis(self, state: AgentState) -> str:
         """Determine if risk analysis should continue."""

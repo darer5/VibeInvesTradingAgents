@@ -1,4 +1,4 @@
-# TradingAgents-Astock 开发者日志
+# VibeInvesTradingAgents 开发者日志
 
 > 基于 TauricResearch/TradingAgents 的 A 股深度特化 fork
 >

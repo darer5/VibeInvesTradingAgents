@@ -3,14 +3,14 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tradingagents-astock"
+name = "vibeinvestradingagents"
 version = "0.2.4"
-description = "A股多Agent投研框架 — 基于 TradingAgents 深度特化"
+description = "A股多Agent投研框架 — 基于 TradingAgents 深度重构"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
 authors = [
-    {name = "simonlin1212", email = "simonlin1212@users.noreply.github.com"},
+    {name = "darer5", email = "darer5@users.noreply.github.com"},
 ]
 dependencies = [
     "langchain-core>=0.3.81",
@@ -40,10 +40,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/simonlin1212/tradingagents-astock"
-Repository = "https://github.com/simonlin1212/tradingagents-astock"
-Issues = "https://github.com/simonlin1212/tradingagents-astock/issues"
+Homepage = "https://github.com/darer5/VibeInvesTradingAgents"
+Repository = "https://github.com/darer5/VibeInvesTradingAgents"
+Issues = "https://github.com/darer5/VibeInvesTradingAgents/issues"
 Upstream = "https://github.com/TauricResearch/TradingAgents"
+OriginalFork = "https://github.com/simonlin1212/tradingagents-astock"
 
 [project.scripts]
 tradingagents = "cli.main:app"

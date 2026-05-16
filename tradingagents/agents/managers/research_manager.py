@@ -19,11 +19,32 @@ def create_research_manager(llm):
 
         investment_debate_state = state["investment_debate_state"]
 
-        prompt = f"""作为研究主管（Research Manager）和辩论主持人，你的职责是批判性地评估本轮辩论，并为交易员提供一份清晰、可操作的投资计划。
+        debate = state["investment_debate_state"]
+        core_conflicts = state.get("core_conflicts", "")
+        
+        # Build structured history for the prompt
+        structured_history = f"""**本次辩论核心冲突点：**
+{core_conflicts}
+
+---
+
+**第一阶段：开场立论**
+- 看多方立论：{debate.get('bull_opening', '无')}
+- 看空方立论：{debate.get('bear_opening', '无')}
+
+**第二阶段：互相反驳**
+- 看多方反驳：{debate.get('bull_rebuttal', '无')}
+- 看空方反驳：{debate.get('bear_rebuttal', '无')}
+"""
+
+        prompt = f"""作为研究主管（Research Manager），你的职责是审阅这一场结构化辩论，并给出最终投资计划。
 
 {instrument_context}
 
-注意：这是一只 A 股（中国大陆）股票。在综合辩论观点时，请务必考虑监管政策影响、游资/资金流向动态以及解禁/内部减持风险。
+**特别裁判准则：**
+1. **消除近因偏差**：辩论采用“背靠背反驳”机制。请平等审查双方的立论和反驳，不要因为某一方是最后一个发言就产生偏见。
+2. **聚焦冲突**：重点看双方是如何应对“核心冲突点”的。哪一方的数据更真实（无编造）、逻辑更严密？
+3. **数据纪律**：如果某一方被指出编造数据且无法自圆其说，其观点权重应大幅下调。
 
 ---
 
@@ -38,8 +59,8 @@ def create_research_manager(llm):
 
 ---
 
-**辩论历史：**
-{history}"""
+**辩论完整记录：**
+{structured_history}"""
 
         investment_plan = invoke_structured_or_freetext(
             structured_llm,
