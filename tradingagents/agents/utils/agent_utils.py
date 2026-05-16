@@ -1,4 +1,33 @@
+import functools
+import logging
+import traceback
 from langchain_core.messages import HumanMessage, RemoveMessage
+
+logger = logging.getLogger(__name__)
+
+def safe_node(node_func, report_field=None):
+    """Decorator to catch exceptions in agent nodes and return a graceful error report."""
+    @functools.wraps(node_func)
+    def wrapper(state, *args, **kwargs):
+        try:
+            return node_func(state, *args, **kwargs)
+        except Exception as e:
+            # Concise error logging for production; full traceback available in DEBUG level
+            node_name = node_func.__name__
+            logger.error(f"Node '{node_name}' failed: {type(e).__name__}: {e}")
+            logger.debug(traceback.format_exc())
+            
+            result = {}
+            if report_field:
+                result[report_field] = (
+                    f"⚠️ **分析出错**: {type(e).__name__}\n\n"
+                    f"该节点在执行过程中遇到异常，分析已跳过。请检查系统日志以获取更多详细信息。\n\n"
+                    f"错误摘要: {e}"
+                )
+            
+            # Ensure we return a dict to merge with state
+            return result
+    return wrapper
 
 # Import tools from separate utility files
 from tradingagents.agents.utils.core_stock_tools import (
@@ -22,6 +51,7 @@ from tradingagents.agents.utils.news_data_tools import (
     get_insider_transactions,
     get_global_news,
     get_social_sentiment,
+    get_reduction_announcements,
 )
 from tradingagents.agents.utils.signal_data_tools import (
     get_profit_forecast,
@@ -32,6 +62,8 @@ from tradingagents.agents.utils.signal_data_tools import (
     get_dragon_tiger_board,
     get_lockup_expiry,
     get_industry_comparison,
+    get_limit_up_status,
+    get_exchange_abnormal_notices,
 )
 
 

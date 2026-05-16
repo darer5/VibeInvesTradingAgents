@@ -8,7 +8,16 @@ import contextlib
 import urllib.request
 import requests
 import requests.utils
+import ssl
 from unittest.mock import patch
+
+try:
+    import urllib3
+except ImportError:
+    try:
+        from requests.packages import urllib3
+    except ImportError:
+        urllib3 = None
 
 @contextlib.contextmanager
 def no_proxy_session():
@@ -16,6 +25,7 @@ def no_proxy_session():
 
     This unsets proxy environment variables and monkey-patches requests/urllib
     to ensure no proxy is used for domestic data fetching.
+    It also relaxes SSL security levels to handle older Chinese financial servers.
     """
     proxy_vars = [
         "http_proxy",
@@ -58,21 +68,57 @@ def no_proxy_session():
         context=None,
     ):
         # Create an opener without proxies
+        # If context is not provided, use one with relaxed security level
+        if context is None:
+            context = ssl.create_default_context()
+            try:
+                context.set_ciphers("DEFAULT@SECLEVEL=1")
+            except Exception:
+                pass
+
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         return opener.open(url, data, timeout)
 
-    # 4. Patch getproxies (crucial for Mac/System settings)
+    # 4. Handle SSL compatibility
+    original_ciphers = None
+    original_create_default_context = ssl.create_default_context
+
+    def patched_create_default_context(*args, **kwargs):
+        ctx = original_create_default_context(*args, **kwargs)
+        try:
+            ctx.set_ciphers("DEFAULT@SECLEVEL=1")
+        except Exception:
+            pass
+        return ctx
+
+    if urllib3:
+        try:
+            original_ciphers = urllib3.util.ssl_.DEFAULT_CIPHERS
+            # Lower security level to handle older servers (SSLV3_ALERT_HANDSHAKE_FAILURE)
+            # This enables support for legacy ciphers and TLS 1.0/1.1 if needed.
+            urllib3.util.ssl_.DEFAULT_CIPHERS += ":HIGH:!DH:!aNULL:DEFAULT@SECLEVEL=1"
+        except Exception:
+            pass
+
+    # 5. Patch everything
     try:
         with patch("requests.Session.request", new=patched_request), patch(
             "urllib.request.urlopen", new=patched_urlopen
         ), patch("urllib.request.getproxies", return_value={}), patch(
             "requests.utils.get_environ_proxies", return_value={}
-        ):
+        ), patch("ssl.create_default_context", new=patched_create_default_context):
             yield
     finally:
         # Restore environment variables
         for var, value in saved_proxies.items():
             os.environ[var] = value
+
+        # Restore SSL ciphers
+        if original_ciphers and urllib3:
+            try:
+                urllib3.util.ssl_.DEFAULT_CIPHERS = original_ciphers
+            except Exception:
+                pass
 
 SavePathType = Annotated[str, "File path to save data. If None, data is not saved."]
 

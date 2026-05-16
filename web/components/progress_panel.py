@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import textwrap
+
 import streamlit as st
 
 from web.progress import PIPELINE_STAGES, ProgressTracker
@@ -9,10 +11,10 @@ from web.progress import PIPELINE_STAGES, ProgressTracker
 
 def _status_badge(status: str) -> str:
     if status == "done":
-        return '<span style="color:#22c55e; font-size:1.3rem;">●</span>'
+        return '<div style="width:10px; height:10px; background:#22c55e; border-radius:50%; display:inline-block; box-shadow: 0 0 8px #22c55e;"></div>'
     if status == "active":
-        return '<span style="color:#ff5a1f; font-size:1.3rem;">◉</span>'
-    return '<span style="color:#333; font-size:1.3rem;">○</span>'
+        return '<div style="width:10px; height:10px; background:#ff5a1f; border-radius:50%; display:inline-block; box-shadow: 0 0 10px #ff5a1f; animation: pulse 1.5s infinite;"></div>'
+    return '<div style="width:10px; height:10px; border:1px solid #333; border-radius:50%; display:inline-block;"></div>'
 
 
 def _format_time(seconds: float) -> str:
@@ -24,29 +26,46 @@ def render_progress(tracker: ProgressTracker) -> None:
     """Render the pipeline progress panel."""
 
     st.markdown(
-        f"""
-        <div style="text-align:center; margin:1rem 0 0.5rem;">
-            <span style="font-size:1.6rem; font-weight:700; color:#f5f1eb;">
-                分析进行中
-            </span>
-            <span style="font-size:1.1rem; color:#888; margin-left:0.8rem;">
-                {tracker.ticker}
-            </span>
-        </div>
-        """,
+        f"""<style>
+@keyframes pulse {{
+0% {{ transform: scale(1); opacity: 1; }}
+50% {{ transform: scale(1.3); opacity: 0.7; }}
+100% {{ transform: scale(1); opacity: 1; }}
+}}
+</style>
+<div class="glass-panel animate-in" style="margin-bottom: 2rem;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+<div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--text-main);">
+分析引擎运行中
+</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.2rem;">
+TICKER: {tracker.ticker}
+</div>
+</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; font-weight: 700; color: #555;">
+{_format_time(tracker.elapsed)}
+</div>
+</div>""",
         unsafe_allow_html=True,
     )
 
     completed = len(tracker.completed_stages)
     total = len(PIPELINE_STAGES)
     pct = completed / total if total else 0
-    st.progress(pct, text=f"{completed}/{total} 阶段完成  ·  {_format_time(tracker.elapsed)}")
+    st.progress(pct)
+    st.markdown(
+        f"""<div style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #555; text-align: right; margin-top: 0.5rem;">
+PIPELINE STABILITY: OPTIMAL | {completed}/{total} STAGES COMPLETE
+</div>""",
+        unsafe_allow_html=True,
+    )
 
     analyst_stages = PIPELINE_STAGES[:7]
     post_stages = PIPELINE_STAGES[7:]
 
     st.markdown(
-        '<div style="margin:0.5rem 0 0.3rem; font-size:0.85rem; color:#888;">ANALYSTS</div>',
+        '<div style="margin: 2rem 0 1rem; font-family: \'JetBrains Mono\', monospace; font-size: 0.65rem; color: #444; letter-spacing: 0.2em; text-transform: uppercase;">Core Analyst Cluster</div>',
         unsafe_allow_html=True,
     )
 
@@ -54,19 +73,17 @@ def render_progress(tracker: ProgressTracker) -> None:
     for col, stage in zip(cols, analyst_stages):
         status = tracker.stage_status(stage["id"])
         badge = _status_badge(status)
-        label_color = "#f5f1eb" if status == "active" else "#888" if status == "pending" else "#22c55e"
+        label_color = "#f5f1eb" if status == "active" else "#555" if status == "pending" else "#22c55e"
         col.markdown(
-            f"""
-            <div style="text-align:center; padding:0.5rem 0;">
-                {badge}<br>
-                <span style="font-size:0.75rem; color:{label_color};">{stage['name']}</span>
-            </div>
-            """,
+            f"""<div style="text-align:center; padding:0.8rem 0; background: rgba(255,255,255,0.01); border-radius: 8px;">
+{badge}<br>
+<div style="font-size:0.65rem; font-family: 'Space Grotesk', sans-serif; color:{label_color}; margin-top:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">{stage['name']}</div>
+</div>""",
             unsafe_allow_html=True,
         )
 
     st.markdown(
-        '<div style="margin:0.8rem 0 0.3rem; font-size:0.85rem; color:#888;">PIPELINE</div>',
+        '<div style="margin: 2rem 0 1rem; font-family: \'JetBrains Mono\', monospace; font-size: 0.65rem; color: #444; letter-spacing: 0.2em; text-transform: uppercase;">Synthesis & Validation</div>',
         unsafe_allow_html=True,
     )
 
@@ -74,24 +91,23 @@ def render_progress(tracker: ProgressTracker) -> None:
     for col, stage in zip(cols2, post_stages):
         status = tracker.stage_status(stage["id"])
         badge = _status_badge(status)
-        label_color = "#f5f1eb" if status == "active" else "#888" if status == "pending" else "#22c55e"
+        label_color = "#f5f1eb" if status == "active" else "#555" if status == "pending" else "#22c55e"
         col.markdown(
-            f"""
-            <div style="text-align:center; padding:0.5rem 0;">
-                {badge}<br>
-                <span style="font-size:0.75rem; color:{label_color};">{stage['name']}</span>
-            </div>
-            """,
+            f"""<div style="text-align:center; padding:0.8rem 0; background: rgba(255,255,255,0.01); border-radius: 8px;">
+{badge}<br>
+<div style="font-size:0.65rem; font-family: 'Space Grotesk', sans-serif; color:{label_color}; margin-top:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">{stage['name']}</div>
+</div>""",
             unsafe_allow_html=True,
         )
 
+    st.markdown('</div>', unsafe_allow_html=True)
     st.markdown("---")
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("LLM 调用", tracker.llm_calls)
-    c2.metric("工具调用", tracker.tool_calls)
-    c3.metric("输入 Tokens", f"{tracker.tokens_in:,}")
-    c4.metric("输出 Tokens", f"{tracker.tokens_out:,}")
+    c1.metric("LLM CALLS", tracker.llm_calls)
+    c2.metric("TOOL CALLS", tracker.tool_calls)
+    c3.metric("TOKENS IN", f"{tracker.tokens_in:,}")
+    c4.metric("TOKENS OUT", f"{tracker.tokens_out:,}")
 
     if tracker.error:
         st.error(f"错误: {tracker.error}")

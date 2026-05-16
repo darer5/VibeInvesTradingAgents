@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from datetime import date
 
 import streamlit as st
@@ -13,17 +14,34 @@ def render_sidebar() -> None:
     """Render the sidebar with input controls and history."""
 
     st.markdown(
-        """
-        <div style="text-align:center; margin-bottom:1.5rem;">
-            <span style="font-size:2rem; font-weight:800; color:#ff5a1f;">Trading</span><span style="font-size:2rem; font-weight:800; color:#f5f1eb;">Agents</span><span style="font-size:2rem; font-weight:800; color:#f5f1eb;">-</span><span style="font-size:2rem; font-weight:800; color:#ff5a1f;">Astock</span>
-            <div style="font-size:0.85rem; color:#888; margin-top:0.2rem;">
-                A股多Agent投研系统
-            </div>
-            <div style="font-size:0.7rem; color:#555; margin-top:0.3rem;">
-                by <a href="https://github.com/simonlin1212" style="color:#ff5a1f; text-decoration:none;">simonlin1212</a>
-            </div>
-        </div>
-        """,
+        """<div style="text-align:left; padding: 0.5rem 0 2rem;">
+<div style="
+font-family: 'Space Grotesk', sans-serif;
+font-size: 1.6rem;
+font-weight: 700;
+letter-spacing: -0.04em;
+line-height: 1;
+">
+TRADING<span style="color: var(--primary);">AGENTS</span>
+</div>
+<div style="
+font-family: 'JetBrains Mono', monospace;
+font-size: 0.65rem;
+color: #555;
+letter-spacing: 0.2em;
+margin-top: 0.5rem;
+text-transform: uppercase;
+">
+Autonomous Quant
+</div>
+<div style="
+margin-top: 1.2rem;
+font-size: 0.7rem;
+color: #444;
+">
+by <a href="https://github.com/simonlin1212" style="color: #666; text-decoration:none; border-bottom: 1px solid #222;">simonlin1212</a>
+</div>
+</div>""",
         unsafe_allow_html=True,
     )
 
@@ -43,7 +61,22 @@ def render_sidebar() -> None:
         key="input_date",
     )
 
+    from cli.llm_config import load_providers
+    providers = load_providers()
+    provider_names = [p["name"] for p in providers]
+
+    selected_llm_name = st.selectbox(
+        "选择分析模型",
+        options=provider_names,
+        key="selected_llm_name",
+        help="在'模型配置'中添加更多模型"
+    )
+
+    # Store the full provider object in session state for _build_config
+    st.session_state["selected_llm"] = next((p for p in providers if p["name"] == selected_llm_name), providers[0] if providers else None)
+
     tracker = st.session_state.get("tracker")
+
     is_busy = tracker is not None and tracker.is_running
 
     if st.button(
@@ -55,8 +88,19 @@ def render_sidebar() -> None:
         st.session_state["start_analysis"] = {
             "ticker": ticker.strip(),
             "trade_date": trade_date.strftime("%Y-%m-%d"),
+            "llm_name": selected_llm_name,
         }
         st.session_state["viewing_history"] = None
+        st.session_state["show_llm_config"] = False
+
+    st.markdown("<div style='margin-top: 0.5rem;'></div>", unsafe_allow_html=True)
+
+    if st.button("⚙️ 模型配置", use_container_width=True):
+        st.session_state["show_llm_config"] = True
+        st.session_state["viewing_history"] = None
+        st.session_state["tracker"] = None
+        st.session_state["show_input_view"] = False
+        st.rerun()
 
     st.markdown("---")
     st.markdown("#### 历史记录")

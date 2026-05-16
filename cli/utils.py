@@ -228,28 +228,22 @@ def select_deep_thinking_agent(provider) -> str:
     """Select deep thinking llm engine using an interactive selection."""
     return _select_model(provider, "deep")
 
-def select_llm_provider() -> tuple[str, str | None]:
+def select_llm_provider() -> tuple[str, str | None, str | None]:
     """Select the LLM provider and its API endpoint."""
-    # (display_name, provider_key, base_url)
-    PROVIDERS = [
-        ("OpenAI", "openai", "https://api.openai.com/v1"),
-        ("Google", "google", None),
-        ("Anthropic", "anthropic", "https://api.anthropic.com/"),
-        ("xAI", "xai", "https://api.x.ai/v1"),
-        ("DeepSeek", "deepseek", "https://api.deepseek.com"),
-        ("Qwen", "qwen", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
-        ("GLM", "glm", "https://open.bigmodel.cn/api/paas/v4/"),
-        ("OpenRouter", "openrouter", "https://openrouter.ai/api/v1"),
-        ("Azure OpenAI", "azure", None),
-        ("Ollama", "ollama", "http://localhost:11434/v1"),
+    from cli.llm_config import load_providers
+    providers_config = load_providers()
+
+    choices = [
+        questionary.Choice(
+            f"{p['name']} ({p['provider_type']})", 
+            value=(p["provider_type"], p["base_url"], p["api_key"])
+        )
+        for p in providers_config
     ]
 
     choice = questionary.select(
         "Select your LLM Provider:",
-        choices=[
-            questionary.Choice(display, value=(provider_key, url))
-            for display, provider_key, url in PROVIDERS
-        ],
+        choices=choices,
         instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
         style=questionary.Style(
             [
@@ -264,8 +258,8 @@ def select_llm_provider() -> tuple[str, str | None]:
         console.print("\n[red]No LLM provider selected. Exiting...[/red]")
         exit(1)
 
-    provider, url = choice
-    return provider, url
+    provider, url, api_key = choice
+    return provider, url, api_key
 
 
 def ask_openai_reasoning_effort() -> str:

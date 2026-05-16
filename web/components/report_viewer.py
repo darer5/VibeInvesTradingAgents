@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import textwrap
 from typing import Any
 
 import streamlit as st
@@ -48,31 +49,61 @@ def render_report(
     stats_html = ""
     if elapsed is not None:
         m, s = divmod(int(elapsed), 60)
-        stats_html = f'<div style="font-size:0.9rem; color:#888; margin-top:0.3rem;">耗时 {m}:{s:02d}</div>'
+        stats_html = f'<div style="font-family: \'JetBrains Mono\', monospace; font-size:0.8rem; color:#666; letter-spacing:0.1em; margin-top:0.8rem;">COMPLETED IN {m}:{s:02d}</div>'
 
     st.markdown(
-        f"""
-        <div style="
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            border: 1px solid #333;
-            border-radius: 16px;
-            padding: 2rem;
-            text-align: center;
-            margin: 1rem 0 2rem;
-        ">
-            <div style="font-size:0.9rem; color:#888; letter-spacing:2px;">TRADING SIGNAL</div>
-            <div style="font-size:3.5rem; font-weight:900; color:{color}; margin:0.3rem 0;">
-                {signal.upper()}
-            </div>
-            <div style="font-size:1.2rem; color:#f5f1eb;">
-                {ticker} · {trade_date}
-            </div>
-            {stats_html}
-        </div>
-        """,
+        f"""<div class="glass-card animate-in" style="
+position: relative;
+overflow: hidden;
+margin: 1rem 0 3rem;
+padding: 3.5rem 2rem;
+text-align: center;
+">
+<!-- Background Glow -->
+<div style="
+position: absolute;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+width: 300px;
+height: 300px;
+background: {color};
+filter: blur(120px);
+opacity: 0.1;
+z-index: -1;
+"></div>
+
+<div style="font-family: 'JetBrains Mono', monospace; font-size:0.8rem; color:var(--text-dim); letter-spacing:0.4em; text-transform:uppercase;">
+Final Decision Signal
+</div>
+
+<div style="
+font-family: 'Space Grotesk', sans-serif;
+font-size: 5.5rem;
+font-weight: 700;
+color: {color};
+line-height: 1.1;
+margin: 0.5rem 0;
+letter-spacing: -0.05em;
+text-shadow: 0 0 30px {color}44;
+">
+{signal.upper()}
+</div>
+
+<div style="
+font-family: 'Space Grotesk', sans-serif;
+font-size: 1.4rem;
+font-weight: 500;
+color: var(--text-main);
+margin-top: 0.5rem;
+">
+{ticker} <span style="color: #444; margin: 0 0.5rem;">/</span> {trade_date}
+</div>
+
+{stats_html}
+</div>""",
         unsafe_allow_html=True,
     )
-
     st.caption("⚠️ 本报告由 AI 自动生成，仅供学习研究，不构成投资建议。")
 
     col_pdf, col_spacer = st.columns([1, 3])

@@ -33,6 +33,7 @@ from tradingagents.agents.utils.agent_utils import (
     get_fundamentals,
     get_balance_sheet,
     get_cashflow,
+    get_financial_health_snapshot,
     get_income_statement,
     get_news,
     get_insider_transactions,
@@ -143,6 +144,10 @@ class TradingAgentsGraph:
         kwargs = {}
         provider = self.config.get("llm_provider", "").lower()
 
+        # Pass unified API key if available
+        if self.config.get("api_key"):
+            kwargs["api_key"] = self.config["api_key"]
+
         if provider == "google":
             thinking_level = self.config.get("google_thinking_level")
             if thinking_level:
@@ -188,6 +193,7 @@ class TradingAgentsGraph:
             "fundamentals": ToolNode(
                 [
                     get_fundamentals,
+                    get_financial_health_snapshot,
                     get_balance_sheet,
                     get_cashflow,
                     get_income_statement,

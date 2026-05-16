@@ -554,7 +554,7 @@ def get_user_selections():
             "Step 6: LLM Provider", "Select your LLM provider"
         )
     )
-    selected_llm_provider, backend_url = select_llm_provider()
+    selected_llm_provider, backend_url, api_key = select_llm_provider()
 
     # Step 7: Thinking agents
     console.print(
@@ -603,6 +603,7 @@ def get_user_selections():
         "research_depth": selected_research_depth,
         "llm_provider": selected_llm_provider.lower(),
         "backend_url": backend_url,
+        "api_key": api_key,
         "shallow_thinker": selected_shallow_thinker,
         "deep_thinker": selected_deep_thinker,
         "google_thinking_level": thinking_level,
@@ -937,6 +938,7 @@ def run_analysis(checkpoint: bool = False):
     config["quick_think_llm"] = selections["shallow_thinker"]
     config["deep_think_llm"] = selections["deep_thinker"]
     config["backend_url"] = selections["backend_url"]
+    config["api_key"] = selections.get("api_key")
     config["llm_provider"] = selections["llm_provider"].lower()
     # Provider-specific thinking configuration
     config["google_thinking_level"] = selections.get("google_thinking_level")
@@ -1216,6 +1218,101 @@ def analyze(
         console.print(f"[yellow]Cleared {n} checkpoint(s).[/yellow]")
     run_analysis(checkpoint=checkpoint)
 
+@app.command()
+def config_llm():
+    """Manage LLM providers and API keys."""
+    from cli.llm_config import load_providers, add_provider, delete_provider, update_provider
+    import questionary
+
+    while True:
+        action = questionary.select(
+            "LLM Management:",
+            choices=[
+                "List Providers",
+                "Add Provider",
+                "Edit Provider",
+                "Delete Provider",
+                "Back"
+            ]
+        ).ask()
+
+        if action == "Back" or action is None:
+            break
+
+        if action == "List Providers":
+            providers = load_providers()
+            table = Table(title="Configured LLM Providers")
+            table.add_column("Name", style="cyan")
+            table.add_column("Provider Type", style="magenta")
+            table.add_column("Base URL", style="green")
+            table.add_column("API Key", style="yellow")
+
+            for p in providers:
+                masked_key = p["api_key"][:4] + "*" * (len(p["api_key"]) - 4) if p["api_key"] else "None"
+                table.add_row(p["name"], p["provider_type"], str(p["base_url"]), masked_key)
+            
+            console.print(table)
+
+        elif action == "Add Provider":
+            name = questionary.text("Display Name (e.g. My-Kimi):").ask()
+            if not name: continue
+            
+            provider_type = questionary.select(
+                "Provider Type:",
+                choices=["openai", "anthropic", "google", "xai", "deepseek", "qwen", "glm", "minimax", "azure", "ollama", "openrouter"]
+            ).ask()
+            
+            base_url = questionary.text("Base URL (optional, press Enter to use default):").ask()
+            api_key = questionary.password("API Key:").ask()
+            deep_think_llm = questionary.text("Deep Thinking Model (e.g. gpt-4o):").ask()
+            quick_think_llm = questionary.text("Quick Thinking Model (e.g. gpt-4o-mini):").ask()
+            
+            add_provider(name, provider_type, base_url if base_url else None, api_key, deep_think_llm, quick_think_llm)
+            console.print(f"[green]Provider '{name}' added successfully.[/green]")
+
+        elif action == "Edit Provider":
+            providers = load_providers()
+            if not providers:
+                console.print("[yellow]No providers to edit.[/yellow]")
+                continue
+                
+            p_to_edit = questionary.select(
+                "Select provider to edit:",
+                choices=[p["name"] for p in providers]
+            ).ask()
+            
+            if not p_to_edit: continue
+            
+            current = next(p for p in providers if p["name"] == p_to_edit)
+            
+            new_name = questionary.text("New Display Name:", default=current["name"]).ask()
+            new_type = questionary.select(
+                "Provider Type:",
+                choices=["openai", "anthropic", "google", "xai", "deepseek", "qwen", "glm", "minimax", "azure", "ollama", "openrouter"],
+                default=current["provider_type"]
+            ).ask()
+            new_url = questionary.text("Base URL:", default=str(current["base_url"]) if current["base_url"] else "").ask()
+            new_key = questionary.password("New API Key (leave empty to keep current):").ask()
+            new_deep = questionary.text("Deep Thinking Model:", default=current.get("deep_think_llm", "")).ask()
+            new_quick = questionary.text("Quick Thinking Model:", default=current.get("quick_think_llm", "")).ask()
+            
+            update_provider(p_to_edit, new_name, new_type, new_url if new_url else None, new_key, new_deep, new_quick)
+            console.print(f"[green]Provider '{new_name}' updated successfully.[/green]")
+
+        elif action == "Delete Provider":
+            providers = load_providers()
+            if not providers:
+                console.print("[yellow]No providers to delete.[/yellow]")
+                continue
+                
+            p_to_del = questionary.select(
+                "Select provider to delete:",
+                choices=[p["name"] for p in providers]
+            ).ask()
+            
+            if p_to_del and questionary.confirm(f"Are you sure you want to delete '{p_to_del}'?").ask():
+                delete_provider(p_to_del)
+                console.print(f"[red]Provider '{p_to_del}' deleted.[/red]")
 
 if __name__ == "__main__":
     app()

@@ -1,16 +1,11 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from tradingagents.agents.utils.agent_utils import (
     build_instrument_context,
-    get_balance_sheet,
-    get_cashflow,
-    get_fundamentals,
-    get_income_statement,
-    get_industry_comparison,
-    get_insider_transactions,
     get_language_instruction,
-    get_profit_forecast,
 )
 from tradingagents.dataflows.config import get_config
+import tradingagents.agents.utils.agent_utils as agent_utils
+import tradingagents.agents.utils.fundamental_data_tools as fundamental_tools
 
 
 def create_fundamentals_analyst(llm):
@@ -19,14 +14,14 @@ def create_fundamentals_analyst(llm):
         instrument_context = build_instrument_context(state["company_of_interest"])
 
         tools = [
-            get_fundamentals,
-            get_financial_health_snapshot,
-            get_balance_sheet,
+            agent_utils.get_fundamentals,
+            fundamental_tools.get_financial_health_snapshot,
+            agent_utils.get_balance_sheet,
 
-            get_cashflow,
-            get_income_statement,
-            get_profit_forecast,
-            get_industry_comparison,
+            agent_utils.get_cashflow,
+            agent_utils.get_income_statement,
+            agent_utils.get_profit_forecast,
+            agent_utils.get_industry_comparison,
         ]
 
         system_message = (

@@ -68,3 +68,21 @@ def get_social_sentiment(
         str: A formatted report containing popularity rank and market-wide sentiment signals.
     """
     return route_to_vendor("get_social_sentiment", ticker, curr_date)
+
+
+@tool
+def get_reduction_announcements(
+    ticker: Annotated[str, "A-stock code (e.g. 300308)"],
+    curr_date: Annotated[str, "Date in YYYY-MM-DD format"],
+) -> str:
+    """
+    Filter and retrieve reduction (减持) related announcements.
+    Detects shareholder reduction plans, progress, and results.
+    Key risk signal for lockup and shareholder exit tracking.
+    Args:
+        ticker (str): A-stock code
+        curr_date (str): Date in YYYY-MM-DD format
+    Returns:
+        str: List of reduction announcements with dates and titles
+    """
+    return route_to_vendor("get_reduction_announcements", ticker, curr_date)

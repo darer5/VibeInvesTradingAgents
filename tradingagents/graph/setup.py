@@ -50,56 +50,66 @@ class GraphSetup:
         tool_nodes = {}
 
         if "market" in selected_analysts:
-            analyst_nodes["market"] = create_market_analyst(
-                self.quick_thinking_llm
+            analyst_nodes["market"] = safe_node(
+                create_market_analyst(self.quick_thinking_llm),
+                report_field="market_report"
             )
             delete_nodes["market"] = create_msg_delete()
             tool_nodes["market"] = self.tool_nodes["market"]
 
         if "social" in selected_analysts:
-            analyst_nodes["social"] = create_social_media_analyst(
-                self.quick_thinking_llm
+            analyst_nodes["social"] = safe_node(
+                create_social_media_analyst(self.quick_thinking_llm),
+                report_field="sentiment_report"
             )
             delete_nodes["social"] = create_msg_delete()
             tool_nodes["social"] = self.tool_nodes["social"]
 
         if "news" in selected_analysts:
-            analyst_nodes["news"] = create_news_analyst(
-                self.quick_thinking_llm
+            analyst_nodes["news"] = safe_node(
+                create_news_analyst(self.quick_thinking_llm),
+                report_field="news_report"
             )
             delete_nodes["news"] = create_msg_delete()
             tool_nodes["news"] = self.tool_nodes["news"]
 
         if "fundamentals" in selected_analysts:
-            analyst_nodes["fundamentals"] = create_fundamentals_analyst(
-                self.quick_thinking_llm
+            analyst_nodes["fundamentals"] = safe_node(
+                create_fundamentals_analyst(self.quick_thinking_llm),
+                report_field="fundamentals_report"
             )
             delete_nodes["fundamentals"] = create_msg_delete()
             tool_nodes["fundamentals"] = self.tool_nodes["fundamentals"]
 
         if "policy" in selected_analysts:
-            analyst_nodes["policy"] = create_policy_analyst(
-                self.quick_thinking_llm
+            analyst_nodes["policy"] = safe_node(
+                create_policy_analyst(self.quick_thinking_llm),
+                report_field="policy_report"
             )
             delete_nodes["policy"] = create_msg_delete()
             tool_nodes["policy"] = self.tool_nodes["policy"]
 
         if "hot_money" in selected_analysts:
-            analyst_nodes["hot_money"] = create_hot_money_tracker(
-                self.quick_thinking_llm
+            analyst_nodes["hot_money"] = safe_node(
+                create_hot_money_tracker(self.quick_thinking_llm),
+                report_field="hot_money_report"
             )
             delete_nodes["hot_money"] = create_msg_delete()
             tool_nodes["hot_money"] = self.tool_nodes["hot_money"]
 
         if "lockup" in selected_analysts:
-            analyst_nodes["lockup"] = create_lockup_watcher(
-                self.quick_thinking_llm
+            analyst_nodes["lockup"] = safe_node(
+                create_lockup_watcher(self.quick_thinking_llm),
+                report_field="lockup_report"
             )
             delete_nodes["lockup"] = create_msg_delete()
             tool_nodes["lockup"] = self.tool_nodes["lockup"]
 
         # Create quality gate node
-        quality_gate_node = create_quality_gate(self.quick_thinking_llm)
+        quality_gate_node = safe_node(
+            create_quality_gate(self.quick_thinking_llm),
+            report_field="data_quality_summary"
+        )
 
         # Create researcher and manager nodes
         bull_researcher_node = create_bull_researcher(self.quick_thinking_llm)

@@ -1483,47 +1483,72 @@ def get_global_news(
 def get_insider_transactions(
     ticker: Annotated[str, "A-stock code"],
 ) -> str:
-    """Get shareholder/insider activity via mootdx F10.
+    """Get shareholder/insider activity via akshare (同花顺股东变动).
 
-    Note: A-stock insider transaction data differs from US markets.
-    Uses mootdx F10 shareholder research as the closest equivalent.
+    Captures actual buy/sell transactions by major shareholders and insiders.
     """
+    import akshare as ak
+
     code = _normalize_ticker(ticker)
+    lines = [f"# 股东/内部人持股变动报告 | {code}"]
 
     try:
-        client = _get_mootdx_client()
-        text = client.F10(symbol=code, name="股东研究")
+        with no_proxy_session():
+            # 使用同花顺股东变动接口，比F10文本更精准
+            df = ak.stock_shareholder_change_ths(symbol=code)
 
-        if not text or not text.strip():
-            return f"No insider/shareholder data found for A-stock '{code}'"
-
-        header = f"# Shareholder Research for {code} (A-stock)\n"
-        header += "# Note: A-stock equivalent of insider transactions\n"
-        header += "# Data source: mootdx F10\n"
-        header += (
-            f"# Data retrieved on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
-        )
-
-        import re
-
-        sec4_hits = list(re.finditer(r"\r?\n【4\.股东变化】\r?\n", text))
-        if sec4_hits:
-            sec4_pos = sec4_hits[-1].start()
-            before_sec4 = text[:sec4_pos]
-            sec4_text = text[sec4_pos:]
-            cut_at = 2000
-            if len(sec4_text) > cut_at:
-                sec4_text = (
-                    sec4_text[:cut_at]
-                    + "\n\n(... older shareholder history omitted, "
-                    f"{len(text) - sec4_pos - cut_at} chars truncated ...)"
+        if df is not None and not df.empty:
+            lines.append("\n## 近期股东变动记录")
+            lines.append("公告日期 | 变动股东 | 变动数量 | 交易均价 | 变动途径 | 变动期间")
+            # 取最近15条记录
+            for _, row in df.head(15).iterrows():
+                lines.append(
+                    f"  {row.get('公告日期', '')} "
+                    f"| {row.get('变动股东', '')} "
+                    f"| {row.get('变动数量', '')} "
+                    f"| {row.get('交易均价', '')} "
+                    f"| {row.get('变动途径', '')} "
+                    f"| {row.get('变动期间', '')}"
                 )
-            text = before_sec4 + sec4_text
-
-        return header + text
-
+        else:
+            lines.append("\n未查询到近期股东持股变动记录。")
     except Exception as e:
-        return f"Error retrieving insider/shareholder data for {code}: {str(e)}"
+        lines.append(f"股东变动查询失败: {e}")
+
+    return "\n".join(lines)
+
+
+# ---- 9.1 get_reduction_announcements ----
+
+def get_reduction_announcements(ticker: str, trade_date: str) -> str:
+    """Filter and retrieve reduction (减持) related announcements."""
+    import akshare as ak
+
+    code = safe_ticker_component(ticker)
+    lines = [f"# 减持计划/进展公告监控 | {code} | {trade_date}"]
+
+    try:
+        with no_proxy_session():
+            df = ak.stock_individual_notice_report(security=code)
+        if df is not None and not df.empty:
+            keywords = ["减持", "权益变动", "股份变动", "比例达到1%"]
+            found = []
+            for _, row in df.head(100).iterrows():
+                title = row.get("公告标题", "")
+                if any(k in title for k in keywords):
+                    found.append(f"  - {row.get('公告日期', '')} | {title}")
+            
+            if found:
+                lines.append("\n⚠️ 发现减持相关公告：")
+                lines.extend(found[:15])  # 最多显示15条
+            else:
+                lines.append("\n近期无披露减持计划或减持进展公告。")
+        else:
+            lines.append("\n未查询到近期公告数据。")
+    except Exception as e:
+        lines.append(f"减持公告查询失败: {e}")
+
+    return "\n".join(lines)
 
 
 # ---- 10. get_profit_forecast ----
@@ -2120,19 +2145,40 @@ def get_dragon_tiger_board(
             dates_df = ak.stock_lhb_stock_detail_date_em(symbol=code)
         if dates_df is not None and not dates_df.empty:
             latest_date = str(dates_df.iloc[0]["交易日"]).split(" ")[0]
+            clean_latest_date = latest_date.replace("-", "")
             lines.append(f"\n## 最近上榜席位明细 ({latest_date})")
             for flag_label in ("买入", "卖出"):
                 try:
                     with no_proxy_session():
                         seat_df = ak.stock_lhb_stock_detail_em(
-                            symbol=code, date=latest_date, flag=flag_label
+                            symbol=code, date=clean_latest_date, flag=flag_label
                         )
                     if seat_df is not None and not seat_df.empty:
+                        # 游资/机构席位识别字典
+                        KNOWN_SEATS = {
+                            "东方财富证券股份有限公司拉萨": "拉萨天团/散户大本营",
+                            "机构专用": "机构席位",
+                            "深股通专用": "北向资金/外资",
+                            "沪股通专用": "北向资金/外资",
+                            "华鑫证券有限责任公司上海分公司": "量化大本营",
+                            "中金公司上海分公司": "量化大本营",
+                            "国泰君安证券股份有限公司上海江苏路": "章盟主",
+                            "中国银河证券股份有限公司北京中关村大街": "赵老哥",
+                            "中信证券股份有限公司西安朱雀大街": "方新侠",
+                            "广发证券股份有限公司普宁流沙": "陈小群",
+                            "华泰证券股份有限公司天津证券分公司": "炒股养家",
+                        }
                         lines.append(f"\n### {flag_label}席位 TOP5")
                         lines.append("营业部 | 买入(万) | 卖出(万) | 净额(万)")
                         for _, row in seat_df.head(5).iterrows():
+                            seat_name = row.get("交易营业部名称", "")
+                            tag = ""
+                            for k, v in KNOWN_SEATS.items():
+                                if k in seat_name:
+                                    tag = f"[{v}] "
+                                    break
                             lines.append(
-                                f"  {row.get('交易营业部名称', '')} "
+                                f"  {tag}{seat_name} "
                                 f"| {row.get('买入金额', 0):.0f} "
                                 f"| {row.get('卖出金额', 0):.0f} "
                                 f"| {row.get('净额', 0):.0f}"
@@ -2186,6 +2232,14 @@ def get_lockup_expiry(
 
     code = safe_ticker_component(ticker)
     lines = [f"# 限售解禁日历 | {code} | {trade_date}"]
+
+    # 注入实时价格基准，帮助评估减持动力
+    try:
+        quote = _tencent_quote([code])
+        if code in quote:
+            lines.append(f"\n[当前最新收盘/参考价: {quote[code].get('price', 'N/A')} 元]")
+    except Exception:
+        pass
 
     try:
         with no_proxy_session():
@@ -2295,5 +2349,80 @@ def get_industry_comparison(
             lines.append("行业数据获取为空。")
     except Exception as e:
         lines.append(f"行业对比查询失败: {e}")
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# 18. Limit-Up Status (涨停板状态)
+# ---------------------------------------------------------------------------
+
+def get_limit_up_status(ticker: str, trade_date: str) -> str:
+    """Get limit-up (涨停) status and details if the stock hit limit."""
+    import akshare as ak
+
+    code = safe_ticker_component(ticker)
+    clean_date = trade_date.replace("-", "")
+    lines = [f"# 涨停板状态 | {code} | {trade_date}"]
+
+    try:
+        with no_proxy_session():
+            df = ak.stock_zt_pool_em(date=clean_date)
+        if df is not None and not df.empty:
+            match = df[df["代码"] == code]
+            if not match.empty:
+                row = match.iloc[0]
+                lines.append("\n✅ 当日触发涨停！")
+                lines.append(f"- 连板数: {row.get('连板数', '1')}")
+                lines.append(
+                    f"- 封单额: {row.get('封单资金', 0) / 100000000:.2f} 亿"
+                )
+                lines.append(f"- 首次封板: {row.get('首次封板时间', '')}")
+                lines.append(f"- 最后封板: {row.get('最后封板时间', '')}")
+                lines.append(f"- 炸板次数: {row.get('炸板次数', 0)}")
+                lines.append(f"- 题材关键词: {row.get('所属行业', '')}")
+            else:
+                lines.append("\n当日未进入涨停池。")
+        else:
+            lines.append("\n涨停池数据获取为空，可能非交易日或行情未开始。")
+    except Exception as e:
+        lines.append(f"涨停状态查询失败: {e}")
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# 19. Exchange Abnormal Notices (监管/异动公告)
+# ---------------------------------------------------------------------------
+
+def get_exchange_abnormal_notices(ticker: str, trade_date: str) -> str:
+    """Check for exchange abnormal fluctuation notices (监管/异动公告)."""
+    import akshare as ak
+
+    code = safe_ticker_component(ticker)
+    lines = [f"# 监管/异动风险核查 | {code} | {trade_date}"]
+
+    try:
+        with no_proxy_session():
+            # 使用正确的个股公告接口
+            df = ak.stock_individual_notice_report(security=code)
+        if df is not None and not df.empty:
+            keywords = ["异常波动", "严重异常", "停牌", "监管", "核查", "关注函"]
+            found = []
+            # 过滤公告
+            for _, row in df.head(50).iterrows():
+                title = row.get("公告标题", "")
+                if any(k in title for k in keywords):
+                    found.append(f"  - {row.get('公告日期', '')} | {title}")
+            
+            if found:
+                lines.append("\n⚠️ 发现近期监管/异动相关公告：")
+                lines.extend(found[:10])  # 最多显示10条
+            else:
+                lines.append("\n近期无明显异动公告或监管关注。")
+        else:
+            lines.append("\n未查询到近期公告。")
+    except Exception as e:
+        lines.append(f"异动公告查询失败: {e}")
 
     return "\n".join(lines)

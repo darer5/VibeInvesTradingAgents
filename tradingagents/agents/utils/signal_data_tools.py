@@ -153,3 +153,39 @@ def get_industry_comparison(
         str: Industry performance ranking with key metrics
     """
     return route_to_vendor("get_industry_comparison", ticker, curr_date)
+
+
+@tool
+def get_limit_up_status(
+    ticker: Annotated[str, "A-stock code (e.g. 000858)"],
+    curr_date: Annotated[str, "Date in YYYY-MM-DD format"],
+) -> str:
+    """
+    Retrieve limit-up (涨停) status and details if the stock hit limit.
+    Shows consecutive limit-up count, buy order size, and炸板 status.
+    Key signal for momentum and hot money tracking.
+    Args:
+        ticker (str): A-stock code
+        curr_date (str): Date in YYYY-MM-DD format
+    Returns:
+        str: Limit-up status report with consecutive hits and order size
+    """
+    return route_to_vendor("get_limit_up_status", ticker, curr_date)
+
+
+@tool
+def get_exchange_abnormal_notices(
+    ticker: Annotated[str, "A-stock code (e.g. 000858)"],
+    curr_date: Annotated[str, "Date in YYYY-MM-DD format"],
+) -> str:
+    """
+    Check for exchange abnormal fluctuation notices (监管/异动公告).
+    Detects if the stock is under regulatory scrutiny or停牌核查.
+    Crucial risk signal for "妖股" and speculative trading.
+    Args:
+        ticker (str): A-stock code
+        curr_date (str): Date in YYYY-MM-DD format
+    Returns:
+        str: Regulatory notice report or risk warning
+    """
+    return route_to_vendor("get_exchange_abnormal_notices", ticker, curr_date)

@@ -1,4 +1,4 @@
-from .utils.agent_utils import create_msg_delete
+from .utils.agent_utils import create_msg_delete, safe_node
 from .utils.agent_states import AgentState, InvestDebateState, RiskDebateState
 
 from .analysts.fundamentals_analyst import create_fundamentals_analyst
@@ -26,6 +26,7 @@ from .trader.trader import create_trader
 __all__ = [
     "AgentState",
     "create_msg_delete",
+    "safe_node",
     "InvestDebateState",
     "RiskDebateState",
     "create_bear_researcher",
