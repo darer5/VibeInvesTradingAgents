@@ -17,9 +17,9 @@ def _strip_think(text: str) -> str:
 
 def _signal_style(signal: str) -> tuple[str, str]:
     s = signal.upper()
-    if "BUY" in s:
+    if "BUY" in s or "买入" in s or "增持" in s:
         return "#22c55e", "买入"
-    if "SELL" in s:
+    if "SELL" in s or "卖出" in s or "减持" in s:
         return "#ef4444", "卖出"
     return "#fbbf24", "持有"
 

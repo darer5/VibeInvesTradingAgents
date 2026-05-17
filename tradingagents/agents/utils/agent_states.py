@@ -24,6 +24,7 @@ class InvestDebateState(TypedDict):
 
 # Risk management team state
 class RiskDebateState(TypedDict):
+    identified_risks: Annotated[str, "3-5 core risks identified by the Risk Extractor"]
     aggressive_history: Annotated[
         str, "Aggressive Agent's Conversation history"
     ]  # Conversation history

@@ -281,7 +281,47 @@ def _load_ohlcv_astock(symbol: str, curr_date: str) -> pd.DataFrame:
 
     # Filter by curr_date to prevent look-ahead bias
     cutoff = pd.to_datetime(curr_date)
-    return df[df["Date"] <= cutoff]
+    filtered = df[df["Date"] <= cutoff]
+
+    if filtered.empty and not df.empty:
+        # If today has no data (e.g., weekend/holiday), backtrack up to 3 days
+        # to find the latest available trading day.
+        for i in range(1, 4):
+            new_cutoff = cutoff - relativedelta(days=i)
+            backtracked = df[df["Date"] <= new_cutoff]
+            if not backtracked.empty:
+                logger.info(f"Auto-backtracked {i} day(s) to {new_cutoff.date()} for {code}.")
+                return backtracked
+    
+    # Final fallback if both mootdx and akshare failed: try yfinance
+    if filtered.empty:
+        try:
+            import yfinance as yf
+            # Map code to YFin format: 6xxxxxx -> .SS, 0xxxxxx/3xxxxxx -> .SZ, 8xxxxxx/4xxxxxx -> .BJ
+            yfin_code = ""
+            if code.startswith(("6", "9")):
+                yfin_code = f"{code}.SS"
+            elif code.startswith("8"):
+                yfin_code = f"{code}.BJ"
+            else:
+                yfin_code = f"{code}.SZ"
+            
+            logger.info(f"Attempting yfinance fallback for {code} as {yfin_code}...")
+            y_data = yf.download(yfin_code, start=(cutoff - relativedelta(days=10)).strftime("%Y-%m-%d"), 
+                                 end=(cutoff + relativedelta(days=1)).strftime("%Y-%m-%d"), progress=False)
+            if not y_data.empty:
+                y_data = y_data.reset_index()
+                # Normalize columns to Date, Open, High, Low, Close, Volume
+                y_data = y_data.rename(columns={"Date": "Date", "Open": "Open", "High": "High", "Low": "Low", "Close": "Close", "Volume": "Volume"})
+                y_data["Date"] = pd.to_datetime(y_data["Date"])
+                y_data = y_data[y_data["Date"] <= cutoff]
+                if not y_data.empty:
+                    logger.info(f"Successfully fetched {code} via yfinance fallback.")
+                    return y_data
+        except Exception as ey:
+            logger.warning(f"yfinance fallback also failed for {code}: {ey}")
+
+    return filtered
 
 
 # ===========================================================================

@@ -32,9 +32,9 @@ def _strip_think(text: str) -> str:
 
 def _signal_color(signal: str) -> tuple[int, int, int]:
     s = signal.upper()
-    if "BUY" in s:
+    if "BUY" in s or "买入" in s or "增持" in s:
         return (34, 197, 94)
-    if "SELL" in s:
+    if "SELL" in s or "卖出" in s or "减持" in s:
         return (239, 68, 68)
     return (251, 191, 36)
 

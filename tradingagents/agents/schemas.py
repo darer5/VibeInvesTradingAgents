@@ -39,6 +39,16 @@ class PortfolioRating(str, Enum):
     SELL = "卖出"
 
 
+class RiskLevel(str, Enum):
+    """5-tier risk level used by the Portfolio Manager."""
+
+    EXTREME = "极高"
+    HIGH = "高"
+    MEDIUM = "中"
+    LOW = "低"
+    VERY_LOW = "极低"
+
+
 class TraderAction(str, Enum):
     """3-tier transaction direction used by the Trader.
 
@@ -175,6 +185,16 @@ class PortfolioDecision(BaseModel):
             "最终仓位评级。必须是 买入 / 增持 / 持有 / 减持 / 卖出 之一，基于分析师的辩论得出。"
         ),
     )
+    risk_level: RiskLevel = Field(
+        description=(
+            "评估出的交易风险等级。必须是 极高 / 高 / 中 / 低 / 极低 之一。"
+        ),
+    )
+    max_position_size: str = Field(
+        description=(
+            "严格的建议最大持仓比例上限，例如 '不超过总仓位的 10%' 或 '建议空仓'。"
+        ),
+    )
     executive_summary: str = Field(
         description=(
             "简明扼要的执行计划，涵盖入场策略、仓位大小、关键风险位和时间跨度。两到四句话。"
@@ -184,6 +204,14 @@ class PortfolioDecision(BaseModel):
         description=(
             "锚定于分析师辩论中具体证据的详细理由。如果提示词上下文中引用了之前的教训，请将其纳入；否则仅依赖当前的分析。"
         ),
+    )
+    entry_price: Optional[float] = Field(
+        default=None,
+        description="建议的入场价，必须参考交易员的建议。",
+    )
+    stop_loss: Optional[float] = Field(
+        default=None,
+        description="建议的止损价，必须参考交易员的建议。",
     )
     price_target: Optional[float] = Field(
         default=None,
@@ -205,11 +233,17 @@ def render_pm_decision(decision: PortfolioDecision) -> str:
     """
     parts = [
         f"**评级**: {decision.rating.value}",
+        f"**风险等级**: {decision.risk_level.value}",
+        f"**最大仓位建议**: {decision.max_position_size}",
         "",
         f"**执行摘要**: {decision.executive_summary}",
         "",
         f"**投资逻辑**: {decision.investment_thesis}",
     ]
+    if decision.entry_price is not None:
+        parts.extend(["", f"**入场价**: {decision.entry_price}"])
+    if decision.stop_loss is not None:
+        parts.extend(["", f"**止损价**: {decision.stop_loss}"])
     if decision.price_target is not None:
         parts.extend(["", f"**价格目标**: {decision.price_target}"])
     if decision.time_horizon:

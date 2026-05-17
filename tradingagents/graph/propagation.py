@@ -36,6 +36,7 @@ class Propagator:
             ),
             "risk_debate_state": RiskDebateState(
                 {
+                    "identified_risks": "",
                     "aggressive_history": "",
                     "conservative_history": "",
                     "neutral_history": "",

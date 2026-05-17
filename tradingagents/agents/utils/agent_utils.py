@@ -83,11 +83,50 @@ def get_language_instruction() -> str:
 
 def build_instrument_context(ticker: str) -> str:
     """Describe the exact instrument so agents preserve exchange-qualified tickers."""
-    return (
+    base_context = (
         f"The instrument to analyze is `{ticker}`. "
         "Use this exact ticker in every tool call, report, and recommendation, "
-        "preserving any exchange suffix (e.g. `.TO`, `.L`, `.HK`, `.T`)."
+        "preserving any exchange suffix (e.g. `.TO`, `.L`, `.HK`, `.T`).\n"
     )
+
+    # Add dynamic A-stock constraints based on the ticker
+    astock_constraints = ""
+    # Normalize ticker for check: handle both suffix and prefix
+    is_astock = (
+        ticker.endswith((".SS", ".SZ", ".BJ")) or 
+        ticker.startswith(("6", "3", "0", "4", "8"))
+    )
+    
+    if is_astock:
+        limit = "±10%"
+        min_qty = "100 股（1 手）"
+        board = "主板"
+
+        # Check specific boards
+        if ticker.startswith("688"):
+            limit = "±20%"
+            min_qty = "200 股"
+            board = "科创板"
+        elif ticker.startswith("300"):
+            limit = "±20%"
+            min_qty = "100 股（1 手）"
+            board = "创业板"
+        elif ticker.endswith(".BJ") or ticker.startswith(("4", "8")):
+            limit = "±30%"
+            min_qty = "100 股"
+            board = "北交所"
+
+        astock_constraints = (
+            f"\n**A 股 {board} 交易约束**（必须纳入你的决策考量）：\n"
+            f"- T+1 结算：今天买入的股票直到下一个交易日才能卖出。\n"
+            f"- 每日涨跌幅限制：{limit}（ST 股票为 ±5%）。\n"
+            f"- 最小交易单位：{min_qty}。\n"
+            f"- 交易时间：09:30-11:30，13:00-15:00（北京时间）。\n"
+            f"- ST/退市风险：ST 或 *ST 状态发出监管警示；请据此调整仓位大小。\n"
+            f"- 融资融券资格：并非所有 A 股都具有两融资格；除非特别说明，否则假设仅限现金交易。\n"
+        )
+
+    return base_context + astock_constraints
 
 def create_msg_delete():
     def delete_messages(state):

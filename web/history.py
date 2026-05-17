@@ -53,7 +53,7 @@ def extract_signal(state: dict[str, Any]) -> str:
         if not text:
             continue
         cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
-        for keyword in ("BUY", "SELL", "HOLD"):
+        for keyword in ("BUY", "SELL", "HOLD", "买入", "增持", "持有", "减持", "卖出"):
             if keyword in cleaned.upper():
                 return keyword.capitalize()
     return "N/A"

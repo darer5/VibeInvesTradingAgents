@@ -102,12 +102,21 @@ class ConditionalLogic:
 
     def should_continue_risk_analysis(self, state: AgentState) -> str:
         """Determine if risk analysis should continue."""
-        if (
-            state["risk_debate_state"]["count"] >= 3 * self.max_risk_discuss_rounds
-        ):  # 3 rounds of back-and-forth between 3 agents
+        risk_state = state["risk_debate_state"]
+        latest_speaker = risk_state.get("latest_speaker", "")
+
+        # 3 rounds of back-and-forth between 3 agents (total 9 analyst turns + 1 extractor)
+        if risk_state["count"] >= 3 * self.max_risk_discuss_rounds:
             return "Portfolio Manager"
-        if state["risk_debate_state"]["latest_speaker"].startswith("Aggressive"):
+
+        if latest_speaker == "Extractor":
             return "Conservative Analyst"
-        if state["risk_debate_state"]["latest_speaker"].startswith("Conservative"):
+        if latest_speaker == "Conservative":
+            return "Aggressive Analyst"
+        if latest_speaker == "Aggressive":
             return "Neutral Analyst"
-        return "Aggressive Analyst"
+        if latest_speaker == "Neutral":
+            return "Conservative Analyst"
+            
+        # Fallback if somehow latest_speaker is empty (should go to Extractor first)
+        return "Risk Extractor"

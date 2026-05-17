@@ -31,6 +31,7 @@ def create_portfolio_manager(llm):
         risk_debate_state = state["risk_debate_state"]
         research_plan = state["investment_plan"]
         trader_plan = state["trader_investment_plan"]
+        identified_risks = risk_debate_state.get("identified_risks", "未提取具体风险")
 
         past_context = state.get("past_context", "")
         lessons_line = (
@@ -45,16 +46,6 @@ def create_portfolio_manager(llm):
 
 ---
 
-**A 股交易约束**（必须纳入你的决策考量）：
-- T+1 结算：今天买入的股票直到下一个交易日才能卖出。
-- 每日涨跌幅限制：主板 ±10%，科创板/创业板 ±20%，ST 股票 ±5%。
-- 最小交易单位：主板 100 股（1 手）；科创板/创业板 200 股。
-- 交易时间：09:30-11:30，13:00-15:00（北京时间）。
-- ST/退市风险：ST 或 *ST 状态发出监管警示；请据此调整仓位大小。
-- 融资融券资格：并非所有 A 股都具有两融资格；除非特别说明，否则假设仅限现金交易。
-
----
-
 **评级标准**（仅选其一）：
 - **买入**：有强烈的信心入场或加仓。
 - **增持**：前景看好，建议逐渐增加敞口。
@@ -62,16 +53,22 @@ def create_portfolio_manager(llm):
 - **减持**：减少敞口，部分获利了结。
 - **卖出**：平仓或回避入场。
 
+**风险评估标准：**
+- **风险等级**：必须在 极高 / 高 / 中 / 低 / 极低 中选择。
+- **最大仓位建议**：给出具体的百分比上限或操作指引。
+
 **上下文信息：**
 - 研究主管的投资计划：**{research_plan}**
 - 交易员的交易建议：**{trader_plan}**
+- **首席风险官识别的核心风险点：**
+{identified_risks}
 {lessons_line}
 **风险分析师辩论历史：**
 {history}
 
 ---
 
-请果断决策，并将每一个结论都锚定在分析师提供的具体证据中。请**务必全程使用简体中文**进行回答。{get_language_instruction()}"""
+请果断决策，并将每一个结论都锚定在分析师提供的具体证据中。请**务必结合交易员给出的入场价和止损价建议（如果有）**，并在你的最终决策中予以确认或调整。请**务必全程使用简体中文**进行回答。{get_language_instruction()}"""
 
         final_trade_decision = invoke_structured_or_freetext(
             structured_llm,
@@ -82,6 +79,7 @@ def create_portfolio_manager(llm):
         )
 
         new_risk_debate_state = {
+            "identified_risks": risk_debate_state.get("identified_risks", ""),
             "judge_decision": final_trade_decision,
             "history": risk_debate_state["history"],
             "aggressive_history": risk_debate_state["aggressive_history"],

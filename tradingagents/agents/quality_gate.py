@@ -1,3 +1,5 @@
+import re
+from datetime import datetime
 from typing import Annotated
 
 REPORT_FIELDS = {
@@ -28,10 +30,48 @@ FAILURE_MARKERS = [
     "I don't have access",
     "unable to fetch",
     "工具调用失败",
+    "Rate limit",
+    "404 Not Found",
+    "timeout",
+    "Connection error",
+    "API key",
+    "Context length exceeded",
 ]
 
 
-def _hard_check_report(analyst_type: str, report: str) -> tuple:
+def _check_date_freshness(report: str, trade_date: str) -> str | None:
+    """Extract dates from report and compare with trade_date.
+    Returns warning message if data is older than 3 days.
+    """
+    date_pattern = r"\d{4}-\d{2}-\d{2}"
+    found_dates = re.findall(date_pattern, report)
+    if not found_dates:
+        return None
+
+    try:
+        target_dt = datetime.strptime(trade_date, "%Y-%m-%d")
+        valid_dates = []
+        for d in found_dates:
+            try:
+                valid_dates.append(datetime.strptime(d, "%Y-%m-%d"))
+            except ValueError:
+                continue
+
+        if not valid_dates:
+            return None
+
+        max_report_date = max(valid_dates)
+        diff_days = (target_dt - max_report_date).days
+
+        if diff_days > 3:
+            return f"数据可能过期(落后 {diff_days} 天)"
+    except Exception:
+        pass
+
+    return None
+
+
+def _hard_check_report(analyst_type: str, report: str, trade_date: str) -> tuple:
     """Run hard checks on a single report. Returns (grade, detail)."""
     if not report or not report.strip():
         return ("F", "报告为空")
@@ -49,14 +89,17 @@ def _hard_check_report(analyst_type: str, report: str) -> tuple:
 
     has_table = "|" in report and "---" in report
     missing_count = report.count("[数据缺失")
+    date_warning = _check_date_freshness(report, trade_date)
 
     issues = []
     if not has_table:
         issues.append("缺少汇总表格")
     if missing_count > 0:
         issues.append(f"{missing_count} 处数据缺失")
+    if date_warning:
+        issues.append(date_warning)
 
-    if missing_count >= 3:
+    if missing_count >= 3 or (date_warning and "过期" in date_warning):
         return ("C", "；".join(issues))
     if not has_table or missing_count > 0:
         return ("B", "；".join(issues) if issues else "基本合格")
@@ -133,7 +176,7 @@ def create_quality_gate(llm):
 
         hard_results = {}
         for analyst_type, field in REPORT_FIELDS.items():
-            grade, detail = _hard_check_report(analyst_type, reports[field])
+            grade, detail = _hard_check_report(analyst_type, reports[field], trade_date)
             hard_results[analyst_type] = (grade, detail)
 
         hard_summary_lines = []
