@@ -191,3 +191,26 @@ def get_exchange_abnormal_notices(
         str: Regulatory notice report or risk warning
     """
     return route_to_vendor("get_exchange_abnormal_notices", ticker, curr_date)
+
+
+@tool
+def get_macro_financial_data(
+    curr_date: Annotated[str, "Date in YYYY-MM-DD format"],
+) -> str:
+    """
+    获取 A 股及全球流动性的核心定量指标面板。
+    包含美元指数(DXY)、美债收益率(US10Y)、汇率(USD/CNY)、CPI/PPI 趋势以及降准降息大事件。
+    """
+    return route_to_vendor("get_macro_financial_data", curr_date)
+
+
+@tool
+def search_macro_web_news(
+    curr_date: Annotated[str, "Date in YYYY-MM-DD format"],
+    query: Annotated[str, "宏观检索关键词，例如：'降准', '降息', '央行公开市场操作'"],
+) -> str:
+    """
+    实时检索和抓取宏观政策解读、货币决议点评以及权威宏观快讯网站。
+    """
+    return route_to_vendor("get_macro_web_news", curr_date, query)
+

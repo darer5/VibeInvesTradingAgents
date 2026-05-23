@@ -66,6 +66,8 @@ from tradingagents.agents.utils.signal_data_tools import (
     get_industry_comparison,
     get_limit_up_status,
     get_exchange_abnormal_notices,
+    get_macro_financial_data,
+    search_macro_web_news,
 )
 
 
