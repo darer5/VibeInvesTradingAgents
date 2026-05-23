@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # TradingAgents/graph/conditional_logic.py
 
 from tradingagents.agents.utils.agent_states import AgentState
@@ -67,6 +69,30 @@ class ConditionalLogic:
             return "tools_lockup"
         return "Msg Clear Lockup"
 
+    def should_continue_fund_manager(self, state: AgentState):
+        """Determine if fund manager analysis should continue."""
+        messages = state["messages"]
+        last_message = messages[-1]
+        if last_message.tool_calls:
+            return "tools"
+        return "msg_clear_manager"
+
+    def should_continue_fund_performance(self, state: AgentState):
+        """Determine if fund performance analysis should continue."""
+        messages = state["messages"]
+        last_message = messages[-1]
+        if last_message.tool_calls:
+            return "tools"
+        return "msg_clear_performance"
+
+    def should_continue_fund_portfolio(self, state: AgentState):
+        """Determine if fund portfolio analysis should continue."""
+        messages = state["messages"]
+        last_message = messages[-1]
+        if last_message.tool_calls:
+            return "tools"
+        return "msg_clear_portfolio"
+
     def should_continue_debate(self, state: AgentState) -> str:
         """Determine if debate should continue.
         
@@ -106,7 +132,7 @@ class ConditionalLogic:
         latest_speaker = risk_state.get("latest_speaker", "")
 
         # 3 rounds of back-and-forth between 3 agents (total 9 analyst turns + 1 extractor)
-        if risk_state["count"] >= 3 * self.max_risk_discuss_rounds:
+        if risk_state.get("count", 0) >= 3 * self.max_risk_discuss_rounds:
             return "Portfolio Manager"
 
         if latest_speaker == "Extractor":

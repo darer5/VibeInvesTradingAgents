@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import functools
 import logging
 import traceback
@@ -130,16 +132,12 @@ def build_instrument_context(ticker: str) -> str:
 
 def create_msg_delete():
     def delete_messages(state):
-        """Clear messages and add placeholder for Anthropic compatibility"""
-        messages = state["messages"]
-
-        # Remove all messages
-        removal_operations = [RemoveMessage(id=m.id) for m in messages]
-
-        # Add a minimal placeholder message
-        placeholder = HumanMessage(content="Continue")
-
-        return {"messages": removal_operations + [placeholder]}
+        """Clear all messages by referencing their exact IDs, and add placeholder for compatibility."""
+        import uuid
+        messages = state.get("messages", [])
+        removals = [RemoveMessage(id=m.id) for m in messages if hasattr(m, 'id') and m.id]
+        placeholder = HumanMessage(content="Continue", id=str(uuid.uuid4()))
+        return {"messages": removals + [placeholder]}
 
     return delete_messages
 

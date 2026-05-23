@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 
 _TRADINGAGENTS_HOME = os.path.join(os.path.expanduser("~"), ".tradingagents")

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # TradingAgents/graph/setup.py
 
 from typing import Any, Dict

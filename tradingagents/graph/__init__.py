@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # TradingAgents/graph/__init__.py
 
 from .trading_graph import TradingAgentsGraph

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 
 
 def create_neutral_debator(llm):
@@ -21,7 +23,45 @@ def create_neutral_debator(llm):
         investment_plan = state["investment_plan"]
         identified_risks = risk_debate_state.get("identified_risks", "未提取具体风险")
 
-        prompt = f"""作为评估 A 股（中国大陆）股票的中立型风险分析师（Neutral Risk Analyst），你的职责是提供平衡的视角，权衡潜在收益和风险，并给出具体的仓位管理建议。
+        analysis_type = state.get("analysis_type", "stock")
+        if analysis_type == "fund":
+            # 基金专属报告
+            fund_manager_report = state.get("fund_manager_report", "")
+            fund_performance_report = state.get("fund_performance_report", "")
+            fund_portfolio_report = state.get("fund_portfolio_report", "")
+            
+            prompt = f"""作为评估公募基金的中立型风险分析师（Neutral Fund Risk Analyst），你的职责是提供平衡、客观的第三方视角，权衡潜在超额收益与回撤风险，并给出具体的基金仓位配置与组合管理建议。
+
+**当前基金投资逻辑（来自研究主管）：**
+{investment_plan}
+
+**交易员建议：**
+{trader_decision}
+
+**首席风险官提取的核心风险靶点：**
+{identified_risks}
+
+**你的任务：**
+针对识别出的核心风险点以及进取型/保守型的辩论，提供一个理性的、平衡的基金资产配置解决方案。**特别关注基金的仓位大小建议与基金组合配置**，以作为对极端波动的科学对冲。
+
+**公募基金中立型框架 —— 使用这些基金特有的平衡配置视角：**
+- **核心-卫星配置策略**：不要非黑即白地全仓或清仓。中立观点主张将防守型基金（如红利低波、债基）作为“核心”（Core，占比 60-70%）以锁定底仓稳定性，将高成长、高波动的赛道基金（如科技、QDII境外科技）作为“卫星”（Satellite，占比 20-30%）以捕获行业爆发红利。
+- **回撤容忍度与仓位匹配**：最大回撤大小应直接对应配置比例。最大回撤超过 25% 的高波动基金，单只配置权重必须控制在 10% 以内；而对于通过4433严选、且回撤控制在 10% 以内的稳健型基金，可将权重提高至 20-30%。
+- **底层资产的行业去重**：中立观点不仅看基金简称，更看“持仓穿透”。若多只基金在前十大重仓股或行业分布上存在大面积重叠（例如同时重仓美股半导体），应警告并建议精简基金个数，防范“隐形抱团”导致的级联踩踏。
+- **汇率与多市场对冲**：对于 QDII 境外配置，其优势在于与 A 股市场资产的低相关性，能起到优秀的跨市场风险分散作用。中立策略是建议在人民币贬值预期或 A 股走弱时作为贝塔对冲工具，但不宜盲目追高。
+
+挑战进取型和保守型分析师。指出在识别出的核心风险背景下，每个观点在哪些地方过于乐观或过于谨慎。使用这些已有的基金报告源：
+
+- 基金经理评估报告：{fund_manager_report}
+- 基金业绩与回撤报告：{fund_performance_report}
+- 基金持仓穿透报告：{fund_portfolio_report}
+- 对话历史：{history} 上一轮进取型论点：{current_aggressive_response} 上一轮保守型论点：{current_conservative_response}。
+
+**‼️ 严正警告（工具限制）**：你目前处于纯文本辩论阶段，**没有任何可调用的外部股票分析工具**。你**绝对禁止**调用类似 `symbol_lookup`、`get_financials` 等股票工具，也**绝对禁止**在回复中输出任何类似 `[TOOL_CALL]` 的工具指令，只需通过严谨的逻辑与已有的三份基金报告数据展开文字辩论！
+
+**输出要求**：倡导一种理性的、基于资产配置和核心-卫星仓位管理的平衡方案。**务必全程使用简体中文**。以对话方式输出，无需特殊格式。"""
+        else:
+            prompt = f"""作为评估 A 股（中国大陆）股票的中立型风险分析师（Neutral Risk Analyst），你的职责是提供平衡的视角，权衡潜在收益和风险，并给出具体的仓位管理建议。
 
         **当前投资逻辑（来自研究主管）：**
         {investment_plan}
@@ -74,7 +114,7 @@ def create_neutral_debator(llm):
             ),
             "current_conservative_response": risk_debate_state.get("current_conservative_response", ""),
             "current_neutral_response": argument,
-            "count": risk_debate_state["count"] + 1,
+            "count": risk_debate_state.get("count", 0) + 1,
         }
 
         return {"risk_debate_state": new_risk_debate_state}

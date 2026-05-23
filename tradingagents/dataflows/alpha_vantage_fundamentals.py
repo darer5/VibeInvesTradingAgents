@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .alpha_vantage_common import _make_api_request
 
 

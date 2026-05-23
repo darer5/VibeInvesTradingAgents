@@ -14,7 +14,14 @@ def create_research_manager(llm):
     structured_llm = bind_structured(llm, ResearchPlan, "Research Manager")
 
     def research_manager_node(state) -> dict:
-        instrument_context = build_instrument_context(state["company_of_interest"])
+        ticker = state["company_of_interest"]
+        analysis_type = state.get("analysis_type", "stock")
+        
+        if analysis_type == "fund":
+            instrument_context = f"**当前研究标的（基金）**：{ticker}\n**分析模式**：公募基金深度投研"
+        else:
+            instrument_context = build_instrument_context(ticker)
+
         history = state["investment_debate_state"].get("history", "")
 
         investment_debate_state = state["investment_debate_state"]
@@ -76,7 +83,7 @@ def create_research_manager(llm):
             "bear_history": investment_debate_state.get("bear_history", ""),
             "bull_history": investment_debate_state.get("bull_history", ""),
             "current_response": investment_plan,
-            "count": investment_debate_state["count"],
+            "count": investment_debate_state.get("count", 0),
         }
 
         return {

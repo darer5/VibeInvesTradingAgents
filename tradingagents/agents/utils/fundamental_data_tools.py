@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from langchain_core.tools import tool
 from typing import Annotated
 from tradingagents.dataflows.interface import route_to_vendor

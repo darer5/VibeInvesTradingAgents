@@ -1,4 +1,6 @@
 """Model name validators for each provider."""
+from __future__ import annotations
+
 
 from .model_catalog import get_known_models
 

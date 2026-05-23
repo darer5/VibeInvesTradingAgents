@@ -23,7 +23,17 @@ PIPELINE_STAGES: list[dict[str, str]] = [
     {"id": "pm", "name": "最终决策", "icon": "👔", "report_key": "final_trade_decision"},
 ]
 
+FUND_PIPELINE_STAGES: list[dict[str, str]] = [
+    {"id": "fund_manager", "name": "基金经理", "icon": "👨‍💼", "report_key": "fund_manager_report"},
+    {"id": "fund_performance", "name": "业绩表现", "icon": "📈", "report_key": "fund_performance_report"},
+    {"id": "fund_portfolio", "name": "持仓穿透", "icon": "🔍", "report_key": "fund_portfolio_report"},
+    {"id": "quality_gate", "name": "质量门控", "icon": "✅", "report_key": "data_quality_summary"},
+    {"id": "debate", "name": "多空辩论", "icon": "⚔️", "report_key": "investment_debate_state"},
+    {"id": "pm", "name": "最终决策", "icon": "👔", "report_key": "final_trade_decision"},
+]
+
 STAGE_IDS = [s["id"] for s in PIPELINE_STAGES]
+FUND_STAGE_IDS = [s["id"] for s in FUND_PIPELINE_STAGES]
 
 
 @dataclass
@@ -32,6 +42,7 @@ class ProgressTracker:
 
     ticker: str = ""
     trade_date: str = ""
+    analysis_type: str = "stock"  # "stock" or "fund"
     start_time: float = field(default_factory=time.time)
 
     is_running: bool = False
@@ -52,16 +63,25 @@ class ProgressTracker:
 
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
+    @property
+    def stages(self) -> list[dict[str, str]]:
+        return FUND_PIPELINE_STAGES if self.analysis_type == "fund" else PIPELINE_STAGES
+
+    @property
+    def stage_ids(self) -> list[str]:
+        return FUND_STAGE_IDS if self.analysis_type == "fund" else STAGE_IDS
+
     def mark_stage_active(self, stage_id: str) -> None:
         with self._lock:
             self.current_stage = stage_id
 
     def mark_stage_done(self, stage_id: str, report: str = "") -> None:
         with self._lock:
-            if stage_id not in self.completed_stages:
-                self.completed_stages.append(stage_id)
-            if report:
-                self.stage_reports[stage_id] = report
+            if stage_id in self.stage_ids:
+                if stage_id not in self.completed_stages:
+                    self.completed_stages.append(stage_id)
+                if report:
+                    self.stage_reports[stage_id] = report
             self.current_stage = ""
 
     def mark_complete(self, final_state: dict, signal: str) -> None:

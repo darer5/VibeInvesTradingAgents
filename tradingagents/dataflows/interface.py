@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Annotated
 
 # Import from vendor-specific modules
@@ -46,6 +48,14 @@ from .a_stock import (
     get_volume_and_support as get_astock_volume_and_support,
     get_financial_health_snapshot as get_astock_financial_health_snapshot,
     get_social_sentiment as get_astock_social_sentiment,
+)
+from .fund_screener_data import (
+    get_fund_rankings as get_astock_fund_rankings,
+    get_fund_manager_info as get_astock_fund_manager_info,
+    get_fund_drawdown_stats as get_astock_fund_drawdown_stats,
+    get_portfolio_penetration as get_astock_portfolio_penetration,
+    get_fund_profile as get_astock_fund_profile,
+    evaluate_4433_rule as get_astock_evaluate_4433_rule,
 )
 
 # Configuration and routing logic
@@ -98,6 +108,17 @@ TOOLS_CATEGORIES = {
             "get_dragon_tiger_board",
             "get_lockup_expiry",
             "get_industry_comparison",
+        ]
+    },
+    "fund_research": {
+        "description": "Mutual fund research (rankings, manager info, holdings)",
+        "tools": [
+            "get_fund_profile",
+            "get_fund_rankings",
+            "get_fund_manager_info",
+            "evaluate_4433_rule",
+            "get_fund_drawdown_stats",
+            "get_portfolio_penetration"
         ]
     }
 }
@@ -198,6 +219,25 @@ VENDOR_METHODS = {
     },
     "get_industry_comparison": {
         "a_stock": get_astock_industry_comparison,
+    },
+    # fund_research
+    "get_fund_profile": {
+        "a_stock": get_astock_fund_profile,
+    },
+    "get_fund_rankings": {
+        "a_stock": get_astock_fund_rankings,
+    },
+    "get_fund_manager_info": {
+        "a_stock": get_astock_fund_manager_info,
+    },
+    "evaluate_4433_rule": {
+        "a_stock": get_astock_evaluate_4433_rule,
+    },
+    "get_fund_drawdown_stats": {
+        "a_stock": get_astock_fund_drawdown_stats,
+    },
+    "get_portfolio_penetration": {
+        "a_stock": get_astock_portfolio_penetration,
     },
 }
 

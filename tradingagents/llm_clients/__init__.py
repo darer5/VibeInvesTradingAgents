@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .base_client import BaseLLMClient
 from .factory import create_llm_client
 

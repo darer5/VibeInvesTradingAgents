@@ -1,4 +1,6 @@
 """Append-only markdown decision log for TradingAgents."""
+from __future__ import annotations
+
 
 from typing import List, Optional
 from pathlib import Path

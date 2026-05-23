@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # TradingAgents/graph/propagation.py
 
 from typing import Dict, Any, List, Optional
@@ -23,6 +25,7 @@ class Propagator:
             "messages": [("human", company_name)],
             "company_of_interest": company_name,
             "trade_date": str(trade_date),
+            "analysis_type": "stock",
             "past_context": past_context,
             "investment_debate_state": InvestDebateState(
                 {
@@ -56,6 +59,9 @@ class Propagator:
             "policy_report": "",
             "hot_money_report": "",
             "lockup_report": "",
+            "fund_manager_report": "",
+            "fund_performance_report": "",
+            "fund_portfolio_report": "",
         }
 
     def get_graph_args(self, callbacks: Optional[List] = None) -> Dict[str, Any]:

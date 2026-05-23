@@ -17,6 +17,8 @@ def _strip_think(text: str) -> str:
 
 def _signal_style(signal: str) -> tuple[str, str]:
     s = signal.upper()
+    if s == "FUND":
+        return "#8b5cf6", "基金" # Purple for fund
     if "BUY" in s or "买入" in s or "增持" in s:
         return "#22c55e", "买入"
     if "SELL" in s or "卖出" in s or "减持" in s:
@@ -32,6 +34,9 @@ _ANALYST_SECTIONS = [
     ("policy_report", "🏛️ 政策分析"),
     ("hot_money_report", "🔥 游资追踪"),
     ("lockup_report", "🔒 解禁/减持"),
+    ("fund_manager_report", "👨‍💼 基金经理"),
+    ("fund_performance_report", "📈 业绩表现"),
+    ("fund_portfolio_report", "🔍 持仓穿透"),
 ]
 
 

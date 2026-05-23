@@ -5,16 +5,39 @@ from __future__ import annotations
 
 def create_conflict_extractor(llm):
     def conflict_extractor_node(state) -> dict:
-        market_report = state["market_report"]
-        sentiment_report = state["sentiment_report"]
-        news_report = state["news_report"]
-        fundamentals_report = state["fundamentals_report"]
-        policy_report = state.get("policy_report", "")
-        hot_money_report = state.get("hot_money_report", "")
-        lockup_report = state.get("lockup_report", "")
+        analysis_type = state.get("analysis_type", "stock")
         ticker = state["company_of_interest"]
 
-        prompt = f"""你是一名资深投研总监，正在主持一场关于股票 {ticker} 的多空辩论。
+        if analysis_type == "fund":
+            fund_manager_report = state.get("fund_manager_report", "")
+            fund_performance_report = state.get("fund_performance_report", "")
+            fund_portfolio_report = state.get("fund_portfolio_report", "")
+            
+            prompt = f"""你是一名资深投研总监，正在主持一场关于基金 {ticker} 的多空辩论。
+在辩论开始前，你需要审阅以下 3 份基金分析报告，并提炼出 2-3 个最核心的“逻辑矛盾点”或“多空对峙焦点”。
+
+**分析师报告：**
+- 基金经理分析：{fund_manager_report}
+- 业绩表现分析：{fund_performance_report}
+- 持仓穿透分析：{fund_portfolio_report}
+
+**任务要求：**
+1. 找出看多逻辑和看空逻辑之间碰撞最激烈的地方。
+2. 矛盾点应具体且深刻（例如：优秀的4433战绩 vs 潜在的风格漂移风险；规模过大导致调仓失灵 vs 经理卓越的穿越牛熊能力）。
+3. 请以列表形式输出 2-3 个矛盾点。
+4. 语言简洁有力。
+5. **必须全程使用简体中文。**
+"""
+        else:
+            market_report = state["market_report"]
+            sentiment_report = state["sentiment_report"]
+            news_report = state["news_report"]
+            fundamentals_report = state["fundamentals_report"]
+            policy_report = state.get("policy_report", "")
+            hot_money_report = state.get("hot_money_report", "")
+            lockup_report = state.get("lockup_report", "")
+
+            prompt = f"""你是一名资深投研总监，正在主持一场关于股票 {ticker} 的多空辩论。
 在辩论开始前，你需要审阅以下 7 份分析师报告，并提炼出 2-4 个最核心的“逻辑矛盾点”或“多空对峙焦点”。
 
 **分析师报告：**
@@ -32,10 +55,6 @@ def create_conflict_extractor(llm):
 3. 请以列表形式输出 2-4 个矛盾点。
 4. 语言简洁有力。
 5. **必须全程使用简体中文。**
-
-**输出格式示例：**
-1. **[矛盾焦点：估值 vs 情绪]**：基本面报告指出当前 PE 处于历史 90% 分位，而情绪报告显示散户热度正处于爆发期，辩论应探讨情绪能否继续支撑高溢价。
-2. **[矛盾焦点：政策红利 vs 供给冲击]**：政策报告强调了行业长期利好，但解禁报告提示下周有大规模高管减持，辩论应探讨政策利好能否对冲流动性压力。
 """
 
         response = llm.invoke(prompt)

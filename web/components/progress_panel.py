@@ -37,7 +37,7 @@ def render_progress(tracker: ProgressTracker) -> None:
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
 <div>
 <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--text-main);">
-分析引擎运行中
+分析引擎运行中 ({'个股' if tracker.analysis_type == 'stock' else '基金'})
 </div>
 <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--primary); letter-spacing: 0.1em; margin-top: 0.2rem;">
 TICKER: {tracker.ticker}
@@ -50,9 +50,12 @@ TICKER: {tracker.ticker}
         unsafe_allow_html=True,
     )
 
-    completed = len(tracker.completed_stages)
-    total = len(PIPELINE_STAGES)
+    stages = tracker.stages
+    valid_stage_ids = {s["id"] for s in stages}
+    completed = sum(1 for sid in tracker.completed_stages if sid in valid_stage_ids)
+    total = len(stages)
     pct = completed / total if total else 0
+    pct = min(1.0, max(0.0, pct))
     st.progress(pct)
     st.markdown(
         f"""<div style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #555; text-align: right; margin-top: 0.5rem;">
@@ -61,8 +64,13 @@ PIPELINE STABILITY: OPTIMAL | {completed}/{total} STAGES COMPLETE
         unsafe_allow_html=True,
     )
 
-    analyst_stages = PIPELINE_STAGES[:7]
-    post_stages = PIPELINE_STAGES[7:]
+    # Dynamically split stages: Analysts vs Synthesis
+    if tracker.analysis_type == "fund":
+        analyst_stages = stages[:3]
+        post_stages = stages[3:]
+    else:
+        analyst_stages = stages[:7]
+        post_stages = stages[7:]
 
     st.markdown(
         '<div style="margin: 2rem 0 1rem; font-family: \'JetBrains Mono\', monospace; font-size: 0.65rem; color: #444; letter-spacing: 0.2em; text-transform: uppercase;">Core Analyst Cluster</div>',
@@ -114,7 +122,7 @@ PIPELINE STABILITY: OPTIMAL | {completed}/{total} STAGES COMPLETE
 
     last_report = ""
     last_name = ""
-    for stage in reversed(PIPELINE_STAGES):
+    for stage in reversed(tracker.stages):
         if stage["id"] in tracker.stage_reports:
             last_report = tracker.stage_reports[stage["id"]]
             last_name = stage["name"]

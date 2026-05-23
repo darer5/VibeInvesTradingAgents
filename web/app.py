@@ -274,6 +274,7 @@ if start_req:
     tracker = ProgressTracker(
         ticker=start_req["ticker"],
         trade_date=start_req["trade_date"],
+        analysis_type=start_req.get("analysis_type", "stock"),
     )
     st.session_state["tracker"] = tracker
     run_analysis_in_thread(
@@ -350,7 +351,20 @@ AWAITING TARGET TICKER AND DATE
 
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
-        ticker = st.text_input("股票代码", placeholder="例: 300750", help="输入6位A股代码")
+        analysis_type_label = st.radio(
+            "分析类型",
+            ["个股分析", "基金投研"],
+            index=0,
+            horizontal=True,
+            key="main_analysis_type_selector"
+        )
+        analysis_type = "stock" if analysis_type_label == "个股分析" else "fund"
+
+        ticker_label = "股票代码" if analysis_type == "stock" else "基金代码"
+        ticker_placeholder = "例: 300750" if analysis_type == "stock" else "例: 000001"
+        ticker_help = "输入6位A股代码" if analysis_type == "stock" else "输入6位基金代码"
+
+        ticker = st.text_input(ticker_label, placeholder=ticker_placeholder, help=ticker_help)
         trade_date = st.date_input("分析日期", value=date.today())
 
         from cli.llm_config import load_providers
@@ -384,12 +398,13 @@ AWAITING TARGET TICKER AND DATE
                         "ticker": ticker.strip(),
                         "trade_date": trade_date.strftime("%Y-%m-%d"),
                         "llm_name": selected_llm_name,
+                        "analysis_type": analysis_type,
                     }
                     st.session_state["viewing_history"] = None
                     st.session_state["show_input_view"] = False
                     st.rerun()
                 else:
-                    st.error("请输入股票代码")
+                    st.error(f"请输入{ticker_label}")
 
 # State 0: Idle — welcome screen
 else:

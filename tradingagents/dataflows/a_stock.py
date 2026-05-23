@@ -9,6 +9,8 @@ Data sources:
 - akshare (Python): news, financial statements, stock info, consensus EPS
 - 同花顺 (HTTP): hot stocks topic attribution, northbound capital flow
 """
+from __future__ import annotations
+
 
 from typing import Annotated
 from datetime import datetime

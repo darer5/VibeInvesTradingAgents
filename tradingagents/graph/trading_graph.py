@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # TradingAgents/graph/trading_graph.py
 
 import logging

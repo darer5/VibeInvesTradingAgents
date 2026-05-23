@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 from datetime import datetime
 from typing import Annotated
@@ -20,6 +22,18 @@ ANALYST_NAMES = {
     "policy": "政策分析师",
     "hot_money": "游资追踪师",
     "lockup": "解禁监控师",
+}
+
+FUND_REPORT_FIELDS = {
+    "fund_manager": "fund_manager_report",
+    "fund_performance": "fund_performance_report",
+    "fund_portfolio": "fund_portfolio_report",
+}
+
+FUND_ANALYST_NAMES = {
+    "fund_manager": "基金经理分析师",
+    "fund_performance": "业绩表现分析师",
+    "fund_portfolio": "持仓穿透分析师",
 }
 
 MIN_REPORT_LENGTH = 200
@@ -63,7 +77,7 @@ def _check_date_freshness(report: str, trade_date: str) -> str | None:
         max_report_date = max(valid_dates)
         diff_days = (target_dt - max_report_date).days
 
-        if diff_days > 3:
+        if diff_days > 10: # Fund data usually updates less frequently (quarterly/daily)
             return f"数据可能过期(落后 {diff_days} 天)"
     except Exception:
         pass
@@ -71,7 +85,7 @@ def _check_date_freshness(report: str, trade_date: str) -> str | None:
     return None
 
 
-def _hard_check_report(analyst_type: str, report: str, trade_date: str) -> tuple:
+def _hard_check_report(analyst_type: str, report: str, trade_date: str, is_fund: bool = False) -> tuple:
     """Run hard checks on a single report. Returns (grade, detail)."""
     if not report or not report.strip():
         return ("F", "报告为空")
@@ -99,22 +113,30 @@ def _hard_check_report(analyst_type: str, report: str, trade_date: str) -> tuple
     if date_warning:
         issues.append(date_warning)
 
+    # Fund specific data point validation
+    if is_fund:
+        if analyst_type == "fund_manager" and "从业时间" not in report:
+            issues.append("缺少经理从业时间")
+        if analyst_type == "fund_performance" and "4433" not in report:
+            issues.append("缺少4433法则评估")
+        if analyst_type == "fund_portfolio" and "持仓" not in report:
+            issues.append("缺少持仓细节")
+
     if missing_count >= 3 or (date_warning and "过期" in date_warning):
         return ("C", "；".join(issues))
-    if not has_table or missing_count > 0:
-        return ("B", "；".join(issues) if issues else "基本合格")
+    if issues:
+        return ("B", "；".join(issues))
 
     return ("A", f"完整 ({length} chars)")
 
 
 def _build_review_prompt(
-    reports: dict, trade_date: str, ticker: str
+    reports: dict, trade_date: str, ticker: str, analyst_names: dict, analysis_type: str
 ) -> str:
     """Build the LLM review prompt."""
     report_sections = []
-    for analyst_type, field in REPORT_FIELDS.items():
-        name = ANALYST_NAMES[analyst_type]
-        content = reports.get(field, "（未运行）")
+    for analyst_type, content in reports.items():
+        name = analyst_names[analyst_type]
         if not content:
             content = "（报告为空）"
         if len(content) > 3000:
@@ -123,7 +145,10 @@ def _build_review_prompt(
 
     all_reports = "\n\n".join(report_sections)
 
-    return f"""你是数据质量审核员。以下是 7 位分析师对 {ticker} 在 {trade_date} 的研究报告。请逐一审核。
+    instrument_type = "股票" if analysis_type == "stock" else "基金"
+    analyst_rows = "\n".join([f"| {name} | A/B/C/D/F | 是否匹配交易日 | 列出缺失的必采项 | 简要说明 |" for name in analyst_names.values()])
+
+    return f"""你是数据 quality 审核员。以下是分析师对 {instrument_type} {ticker} 在 {trade_date} 的研究报告。请逐一审核。
 
 {all_reports}
 
@@ -133,17 +158,11 @@ def _build_review_prompt(
 
 ## 数据质量审核报告
 
-**标的**: {ticker} | **日期**: {trade_date}
+**标的**: {ticker} ({instrument_type}) | **日期**: {trade_date}
 
 | 分析师 | 评级 | 数据时效 | 缺失项 | 备注 |
 |--------|------|----------|--------|------|
-| 技术分析师 | A/B/C/D/F | 是否匹配交易日 | 列出缺失的必采项 | 简要说明 |
-| 情绪分析师 | ... | ... | ... | ... |
-| 新闻分析师 | ... | ... | ... | ... |
-| 基本面分析师 | ... | ... | ... | ... |
-| 政策分析师 | ... | ... | ... | ... |
-| 游资追踪师 | ... | ... | ... | ... |
-| 解禁监控师 | ... | ... | ... | ... |
+{analyst_rows}
 
 **整体评级**: A/B/C/D/F
 **数据可信度**: 高/中/低
@@ -159,29 +178,33 @@ def _build_review_prompt(
 
 
 def create_quality_gate(llm):
-    """Factory for the data quality gate node.
-
-    Sits between the last analyst Msg Clear and Bull Researcher.
-    Layer 1: hard checks (code). Layer 2: LLM review (one call).
-    Writes data_quality_summary to state for downstream consumers.
-    """
+    """Factory for the data quality gate node."""
 
     def quality_gate_node(state) -> dict:
         trade_date = state["trade_date"]
         ticker = state["company_of_interest"]
+        analysis_type = state.get("analysis_type", "stock")
+        is_fund = analysis_type == "fund"
+
+        if is_fund:
+            report_fields = FUND_REPORT_FIELDS
+            analyst_names = FUND_ANALYST_NAMES
+        else:
+            report_fields = REPORT_FIELDS
+            analyst_names = ANALYST_NAMES
 
         reports = {}
-        for analyst_type, field in REPORT_FIELDS.items():
-            reports[field] = state.get(field, "")
+        for analyst_type, field in report_fields.items():
+            reports[analyst_type] = state.get(field, "")
 
         hard_results = {}
-        for analyst_type, field in REPORT_FIELDS.items():
-            grade, detail = _hard_check_report(analyst_type, reports[field], trade_date)
+        for analyst_type, report in reports.items():
+            grade, detail = _hard_check_report(analyst_type, report, trade_date, is_fund)
             hard_results[analyst_type] = (grade, detail)
 
         hard_summary_lines = []
         for analyst_type, (grade, detail) in hard_results.items():
-            name = ANALYST_NAMES[analyst_type]
+            name = analyst_names[analyst_type]
             hard_summary_lines.append(f"- {name}: [{grade}] {detail}")
         hard_summary = "\n".join(hard_summary_lines)
 
@@ -190,9 +213,9 @@ def create_quality_gate(llm):
         )
 
         llm_review = ""
-        if fail_count < 4:
+        if fail_count < len(report_fields) / 2 + 1:
             try:
-                review_prompt = _build_review_prompt(reports, trade_date, ticker)
+                review_prompt = _build_review_prompt(reports, trade_date, ticker, analyst_names, analysis_type)
                 response = llm.invoke(review_prompt)
                 llm_review = response.content
             except Exception as e:
@@ -200,7 +223,7 @@ def create_quality_gate(llm):
 
         summary = (
             f"## 数据质量门控结果\n\n"
-            f"**标的**: {ticker} | **交易日**: {trade_date}\n\n"
+            f"**标的**: {ticker} | **分析模式**: {'个股' if analysis_type == 'stock' else '基金'} | **交易日**: {trade_date}\n\n"
             f"### 硬检查结果\n{hard_summary}\n\n"
             f"### LLM 复审\n"
             f"{llm_review if llm_review else '（跳过 — 多数报告未通过硬检查）'}\n"

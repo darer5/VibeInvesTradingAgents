@@ -1,6 +1,11 @@
+from __future__ import annotations
+
 from .utils.agent_utils import create_msg_delete, safe_node
 from .utils.agent_states import AgentState, InvestDebateState, RiskDebateState
 
+from .analysts.fund_manager_analyst import create_fund_manager_analyst
+from .analysts.fund_performance_analyst import create_fund_performance_analyst
+from .analysts.fund_portfolio_analyst import create_fund_portfolio_analyst
 from .analysts.fundamentals_analyst import create_fundamentals_analyst
 from .analysts.hot_money_tracker import create_hot_money_tracker
 from .analysts.lockup_watcher import create_lockup_watcher
@@ -33,6 +38,9 @@ __all__ = [
     "create_bear_researcher",
     "create_bull_researcher",
     "create_research_manager",
+    "create_fund_manager_analyst",
+    "create_fund_performance_analyst",
+    "create_fund_portfolio_analyst",
     "create_fundamentals_analyst",
     "create_hot_money_tracker",
     "create_lockup_watcher",
