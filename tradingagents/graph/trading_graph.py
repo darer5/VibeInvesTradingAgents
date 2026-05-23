@@ -48,6 +48,8 @@ from tradingagents.agents.utils.agent_utils import (
     get_dragon_tiger_board,
     get_lockup_expiry,
     get_industry_comparison,
+    get_macro_financial_data,
+    search_macro_web_news,
 )
 
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
@@ -63,7 +65,7 @@ class TradingAgentsGraph:
 
     def __init__(
         self,
-        selected_analysts=["market", "social", "news", "fundamentals", "policy", "hot_money", "lockup"],
+        selected_analysts=["market", "social", "news", "fundamentals", "policy", "macro_financial", "hot_money", "lockup"],
         debug=False,
         config: Dict[str, Any] = None,
         callbacks: Optional[List] = None,
@@ -209,6 +211,15 @@ class TradingAgentsGraph:
                 [
                     get_news,
                     get_global_news,
+                ]
+            ),
+            "macro_financial": ToolNode(
+                [
+                    get_news,
+                    get_global_news,
+                    get_northbound_flow,
+                    get_macro_financial_data,
+                    search_macro_web_news,
                 ]
             ),
             "hot_money": ToolNode(

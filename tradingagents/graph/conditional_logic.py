@@ -53,6 +53,14 @@ class ConditionalLogic:
             return "tools_policy"
         return "Msg Clear Policy"
 
+    def should_continue_macro_financial(self, state: AgentState):
+        """Determine if macro financial analysis should continue."""
+        messages = state["messages"]
+        last_message = messages[-1]
+        if last_message.tool_calls:
+            return "tools_macro_financial"
+        return "Msg Clear Macro_financial"
+
     def should_continue_hot_money(self, state: AgentState):
         """Determine if hot money tracking should continue."""
         messages = state["messages"]
