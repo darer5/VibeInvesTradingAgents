@@ -48,6 +48,8 @@ from .a_stock import (
     get_volume_and_support as get_astock_volume_and_support,
     get_financial_health_snapshot as get_astock_financial_health_snapshot,
     get_social_sentiment as get_astock_social_sentiment,
+    get_macro_financial_data as get_astock_macro_financial_data,
+    get_macro_web_news as get_astock_macro_web_news,
 )
 from .fund_screener_data import (
     get_fund_rankings as get_astock_fund_rankings,
@@ -108,6 +110,8 @@ TOOLS_CATEGORIES = {
             "get_dragon_tiger_board",
             "get_lockup_expiry",
             "get_industry_comparison",
+            "get_macro_financial_data",
+            "get_macro_web_news",
         ]
     },
     "fund_research": {
@@ -238,6 +242,12 @@ VENDOR_METHODS = {
     },
     "get_portfolio_penetration": {
         "a_stock": get_astock_portfolio_penetration,
+    },
+    "get_macro_financial_data": {
+        "a_stock": get_astock_macro_financial_data,
+    },
+    "get_macro_web_news": {
+        "a_stock": get_astock_macro_web_news,
     },
 }
 
