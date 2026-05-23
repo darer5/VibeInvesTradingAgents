@@ -43,6 +43,17 @@ class GraphSetup:
                 - "hot_money": Hot money / capital flow tracker (A-stock specific)
                 - "lockup": Lockup expiry / reduction watcher (A-stock specific)
         """
+        # 强制默认注入宏观资金面节点 (个股投研的核心底层环境，无需前端勾选)
+        if "macro_financial" not in selected_analysts:
+            if "policy" in selected_analysts:
+                idx = selected_analysts.index("policy")
+                selected_analysts.insert(idx + 1, "macro_financial")
+            elif "hot_money" in selected_analysts:
+                idx = selected_analysts.index("hot_money")
+                selected_analysts.insert(idx, "macro_financial")
+            else:
+                selected_analysts.append("macro_financial")
+
         if len(selected_analysts) == 0:
             raise ValueError("Trading Agents Graph Setup Error: no analysts selected!")
 
