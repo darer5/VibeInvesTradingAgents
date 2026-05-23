@@ -32,6 +32,7 @@ def create_portfolio_manager(llm):
         research_plan = state["investment_plan"]
         trader_plan = state["trader_investment_plan"]
         identified_risks = risk_debate_state.get("identified_risks", "未提取具体风险")
+        macro_financial_report = state.get("macro_financial_report", "未获取到宏观流动性与资金面报告。")
 
         past_context = state.get("past_context", "")
         lessons_line = (
@@ -53,11 +54,17 @@ def create_portfolio_manager(llm):
 - **减持**：减少敞口，部分获利了结。
 - **卖出**：平仓或回避入场。
 
-**风险评估标准：**
+**风险评估标准与仓位管理规则：**
 - **风险等级**：必须在 极高 / 高 / 中 / 低 / 极低 中选择。
 - **最大仓位建议**：给出具体的百分比上限或操作指引。
+  ⚠️ 投资建议与仓位比例（Position Size, 0-100%）制定必须强制引入【宏观流动性风险补偿阀】：
+  - 你必须仔细检查全局状态中的 `macro_financial_report`（宏观资金面报告）中的「A股流动性综合评分」。
+  - 若流动性评分为极差/偏紧 (1-3分)：面临大盘流动性收缩及估值压制风险，请执行极端防守性策略，个股持仓建议绝对不超过 30%（即仅限轻仓或持有防守红利股）。
+  - 若流动性评分为中性/温和 (4-7分)：处于常规交易区间，个股持仓可在 30% - 60% 之间调节。
+  - 若流动性评分为充裕/宽松 (8-10分) 且国内处于宽信用期：流动性极度宽裕，允许放大风险偏好，个股最大持仓比例上限可放宽至 80%，以充分获取科技与弹性成长股的阿尔法溢价。
 
 **上下文信息：**
+- 宏观策略与流动性分析报告：**{macro_financial_report}**
 - 研究主管的投资计划：**{research_plan}**
 - 交易员的交易建议：**{trader_plan}**
 - **首席风险官识别的核心风险点：**
