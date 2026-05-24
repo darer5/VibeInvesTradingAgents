@@ -217,3 +217,11 @@ __marimo__/
 
 # Cache
 **/data_cache/
+
+# Custom Project Exclusions
+reports/
+scratch/
+.antigravitycli/
+**/node_modules/
+**/.DS_Store
+

@@ -35,6 +35,7 @@ def create_bull_researcher(llm):
 最新新闻报告：{state.get("news_report", "")}
 公司基本面报告：{state.get("fundamentals_report", "")}
 政策分析报告：{state.get("policy_report", "")}
+宏观流动性与资金面报告：{state.get("macro_financial_report", "")}
 游资/资金流向报告：{state.get("hot_money_report", "")}
 解禁/减持报告：{state.get("lockup_report", "")}"""
             

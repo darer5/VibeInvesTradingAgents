@@ -131,6 +131,7 @@ def _run(ticker: str, trade_date: str, config: dict, tracker: ProgressTracker) -
         
         last_chunk: dict[str, Any] = {}
         for chunk in app.stream(init_state, config=graph_config, stream_mode="values"):
+            tracker.wait_if_paused() # 注入安全拦截器
             last_chunk = chunk
             _detect_completed_stages(chunk, tracker)
             _infer_active_stage(tracker)
@@ -147,6 +148,7 @@ def _run(ticker: str, trade_date: str, config: dict, tracker: ProgressTracker) -
 
         last_chunk = {}
         for chunk in graph.graph.stream(init_state, **args):
+            tracker.wait_if_paused() # 注入安全拦截器
             last_chunk = chunk
             _detect_completed_stages(chunk, tracker)
             _infer_active_stage(tracker)

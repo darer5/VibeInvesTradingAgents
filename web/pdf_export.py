@@ -45,6 +45,7 @@ _REPORT_SECTIONS = [
     ("news_report", "新闻舆情报告"),
     ("fundamentals_report", "基本面报告"),
     ("policy_report", "政策分析报告"),
+    ("macro_financial_report", "宏观流动性报告"),
     ("hot_money_report", "游资追踪报告"),
     ("lockup_report", "解禁/减持报告"),
 ]

@@ -14,6 +14,7 @@ PIPELINE_STAGES: list[dict[str, str]] = [
     {"id": "news", "name": "新闻舆情", "icon": "📰", "report_key": "news_report"},
     {"id": "fundamentals", "name": "基本面", "icon": "📋", "report_key": "fundamentals_report"},
     {"id": "policy", "name": "政策分析", "icon": "🏛️", "report_key": "policy_report"},
+    {"id": "macro_financial", "name": "宏观流动性", "icon": "🌐", "report_key": "macro_financial_report"},
     {"id": "hot_money", "name": "游资追踪", "icon": "🔥", "report_key": "hot_money_report"},
     {"id": "lockup", "name": "解禁监控", "icon": "🔒", "report_key": "lockup_report"},
     {"id": "quality_gate", "name": "质量门控", "icon": "✅", "report_key": "data_quality_summary"},
@@ -62,6 +63,24 @@ class ProgressTracker:
     tokens_out: int = 0
 
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    pause_event: threading.Event = field(default_factory=threading.Event, repr=False)
+
+    def __post_init__(self) -> None:
+        # threading.Event is set by default (allows execution to proceed)
+        self.pause_event.set()
+
+    @property
+    def is_paused(self) -> bool:
+        return not self.pause_event.is_set()
+
+    def pause(self) -> None:
+        self.pause_event.clear()
+
+    def resume(self) -> None:
+        self.pause_event.set()
+
+    def wait_if_paused(self) -> None:
+        self.pause_event.wait()
 
     @property
     def stages(self) -> list[dict[str, str]]:

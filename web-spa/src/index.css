@@ -1,0 +1,598 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CINEMATIC COMMAND TERMINAL — Design System Tokens
+   Art Deco Dark Terminal × Bloomberg Density × Cinema Atmosphere
+   [STONE WARM EDITION] - jobs & rams & hallmark visual compliance
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Core Void Palette (Stone Warm Edition) ────────────────────────── */
+  --void-black:       #0d0c0b;  /* 石墨深炭墨底色，带有微妙的暖色石灰底调，摆脱廉价冷暗IDE感 */
+  --panel-dark:       #161413;  /* 暖石灰深色面板 */
+  --panel-elevated:   #1f1d1c;  /* 抬升暖面板 */
+  --panel-hover:      #262423;  /* 面板悬停态，过度平滑 */
+  --border-dim:       rgba(224, 218, 202, 0.05); /* 暖麦微透明边框，对比度自然过渡 */
+  --border-glow:      rgba(224, 218, 202, 0.12); /* hover激活边框 */
+  --border-active:    rgba(212, 168, 83, 0.4);  /* 金色微发光边框 */
+
+  /* ── Art Deco Gold Accent System ───────────────────────────────── */
+  --accent-gold:      #d4a853;
+  --accent-gold-dim:  #a07d3a;
+  --accent-gold-glow: rgba(212,168,83,0.08);
+  --accent-amber:     #f5c542;
+
+  /* ── Signal Colors (A-share semantic) ──────────────────────────── */
+  --signal-bull:      #00d68f;
+  --signal-bull-bg:   rgba(0,214,143,0.08);
+  --signal-bear:      #ff6b6b;
+  --signal-bear-bg:   rgba(255,107,107,0.08);
+  --signal-hold:      #7c8db0;
+
+  /* ── Typography Colors (High-Contrast Readability Compliance) ──── */
+  --text-primary:     #eae6dc;  /* 暖麦温润白，对比度极佳，护眼高清晰度 */
+  --text-secondary:   #bbb7ab;  /* 提亮次级文字，在暖炭底色下跨越 6.5:1 对比度 */
+  --text-tertiary:    #969285;  /* 提亮三级修饰文字，对比度达到 4.8:1，稳立于 WCAG 4.5:1 对比度红线之上 */
+  --text-gold:        #d4a853;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GLOBAL RESET & TYPOGRAPHY
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body {
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background-color: var(--void-black);
+  color: var(--text-primary);
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+  letter-spacing: 0.015em;
+  font-size: 14px; /* 全局基准字号调大为 14px，契合高清晰度显示 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Heading Typography: Playfair Display ─────────────────────── */
+h1, h2, h3, h4, h5, h6,
+.font-display {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  letter-spacing: -0.01em !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+}
+
+/* ── Mono Typography: IBM Plex Mono ───────────────────────────── */
+code, pre, .font-mono,
+.financial-data {
+  font-family: 'IBM Plex Mono', 'Menlo', monospace !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ── Markdown & Detail Report Typography (Jobs Ink Traps Compliance) ──── */
+.report-content p, 
+.report-content li,
+.debate-line-bull p,
+.debate-line-bear p,
+.debate-line-judge p {
+  font-size: 14px !important;
+  line-height: 1.75 !important;
+  font-weight: 500 !important; /* 逆向字重补偿，消除深底亮字的光晕吞噬效应，确保字字浑厚饱满 */
+  max-width: 68ch !important;  /* 68ch 视线黄金流保护，防止行宽过宽带来的换行阅读迷失 */
+  letter-spacing: 0.02em !important;
+  color: var(--text-primary) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NOISE GRAIN OVERLAY — Cinematic Film Texture
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.045; /* 微增噪点透明度，加强 tactile 触觉实体感 */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}
+
+/* ── Ambient Corner Glows ─────────────────────────────────────── */
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 5% 5%, rgba(212,168,83,0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 95% 95%, rgba(0,214,143,0.03) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(212,168,83,0.02) 0%, transparent 60%);
+}
+
+/* ── Subtle Grid Pattern ──────────────────────────────────────── */
+.grid-pattern {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.03; /* 增强网格线强度，强化工业质感 */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(224,218,202,0.05) 0px, transparent 1px, transparent 60px),
+    repeating-linear-gradient(90deg, rgba(224,218,202,0.05) 0px, transparent 1px, transparent 60px);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ART DECO GLASS PANEL SYSTEM
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.glass-card {
+  background: var(--panel-dark) !important;
+  border: 1px solid var(--border-dim) !important;
+  border-radius: 2px !important;
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card:hover {
+  border-color: var(--border-glow) !important;
+}
+
+.glass-panel {
+  background: var(--panel-elevated) !important;
+  border: 1px solid var(--border-dim) !important;
+  border-radius: 2px !important;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel:hover {
+  border-color: var(--border-glow) !important;
+}
+
+/* ── Art Deco Corner Decorations ──────────────────────────────── */
+.deco-corners {
+  position: relative;
+}
+
+.deco-corners::before,
+.deco-corners::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent-gold);
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.deco-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+}
+
+.deco-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid;
+  border-right: 1.5px solid;
+}
+
+.deco-corners:hover::before,
+.deco-corners:hover::after {
+  opacity: 0.8;
+}
+
+/* ── Diamond Section Marker ───────────────────────────────────── */
+.deco-diamond {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deco-diamond::before {
+  content: '◆';
+  font-size: 6px;
+  color: var(--accent-gold);
+  letter-spacing: 0;
+}
+
+/* ── Gold Separator Line ──────────────────────────────────────── */
+.gold-line {
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent-gold) 0%, transparent 100%);
+  opacity: 0.3;
+}
+
+.gold-line-center {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent-gold) 50%, transparent 100%);
+  opacity: 0.25;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ANIMATION KEYFRAMES — Cinematic Motion Library
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Staggered Fade-Up Entrance ───────────────────────────────── */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-entrance {
+  opacity: 0;
+  animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.delay-1 { animation-delay: 0.08s; }
+.delay-2 { animation-delay: 0.16s; }
+.delay-3 { animation-delay: 0.24s; }
+.delay-4 { animation-delay: 0.32s; }
+.delay-5 { animation-delay: 0.40s; }
+.delay-6 { animation-delay: 0.48s; }
+.delay-7 { animation-delay: 0.56s; }
+.delay-8 { animation-delay: 0.64s; }
+
+/* ── Breathing Pulse for Active Stage ─────────────────────────── */
+@keyframes breathingPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(212,168,83,0);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 12px 4px rgba(212,168,83,0.25);
+    transform: scale(1.15);
+  }
+}
+
+.animate-breathing {
+  animation: breathingPulse 2.4s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+/* ── Subtle Slide Up (Lightweight) ────────────────────────────── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+  animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Dock Glow Pulse ──────────────────────────────────────────── */
+@keyframes dockGlow {
+  0%, 100% {
+    box-shadow: 0 -4px 20px rgba(212,168,83,0.05);
+  }
+  50% {
+    box-shadow: 0 -4px 30px rgba(212,168,83,0.1);
+  }
+}
+
+.animate-dock-glow {
+  animation: dockGlow 4s ease-in-out infinite;
+}
+
+/* ── Typing Cursor Blink ──────────────────────────────────────── */
+@keyframes cursorBlink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.animate-cursor {
+  animation: cursorBlink 1s step-end infinite;
+}
+
+/* ── Skeleton Shimmer (Dark Theme) ────────────────────────────── */
+@keyframes skeletonShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-pulse {
+  background: linear-gradient(
+    90deg,
+    var(--panel-elevated) 25%,
+    var(--panel-hover) 50%,
+    var(--panel-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.8s ease-in-out infinite;
+  border-radius: 2px;
+}
+
+/* ── Status Dot Pulse ─────────────────────────────────────────── */
+@keyframes statusPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.animate-status-pulse {
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DEBATE DUEL SYSTEM — Dark Cinematic Edition
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.debate-line-bull {
+  border-left: 2px solid var(--signal-bull);
+  padding-left: 14px;
+  background: var(--signal-bull-bg);
+  border-radius: 0 2px 2px 0;
+}
+
+.debate-line-bear {
+  border-left: 2px solid var(--signal-bear);
+  padding-left: 14px;
+  background: var(--signal-bear-bg);
+  border-radius: 0 2px 2px 0;
+}
+
+.debate-line-judge {
+  border: 1px solid var(--border-active);
+  padding: 16px;
+  background: rgba(212,168,83,0.04);
+  border-radius: 2px;
+  position: relative;
+}
+
+.debate-line-judge::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 10px;
+  height: 10px;
+  border-top: 1.5px solid var(--accent-gold);
+  border-left: 1.5px solid var(--accent-gold);
+  opacity: 0.6;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CUSTOM SCROLLBAR — Dark Minimal
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.14);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BUTTON SYSTEM — Art Deco Terminal
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.btn-primary {
+  background: var(--accent-gold);
+  color: var(--void-black);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 12px; /* 字号由 11px 上调至 12px */
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-primary:hover {
+  background: var(--accent-amber);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(212,168,83,0.2);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.995);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 11px; /* 字号由 10px 上调至 11px */
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  border: 1px solid var(--border-dim);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+/* ── Input Fields ─────────────────────────────────────────────── */
+.input-field {
+  width: 100%;
+  background: var(--panel-elevated);
+  border: 1px solid var(--border-dim);
+  border-radius: 2px;
+  padding: 12px 16px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13.5px; /* 输入框字号由 12px 调大至 13.5px，方便看清输入的代码/网址 */
+  color: var(--text-primary);
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.input-field:focus {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 1px rgba(212,168,83,0.15);
+}
+
+.input-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DOCK NAVIGATION — Bottom Cinematic Bar
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dock-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 20px;
+  background: rgba(10,10,15,0.92);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  border-top: 1px solid var(--border-dim);
+}
+
+.dock-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 11.5px; /* 导航项字号由 10px 调大至 11.5px，兼顾视觉比例与可读性 */
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid transparent;
+}
+
+.dock-item:hover {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.03);
+}
+
+.dock-item-active {
+  color: var(--accent-gold) !important;
+  background: rgba(212,168,83,0.06) !important;
+  border-color: rgba(212,168,83,0.15) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STAGE PIPELINE — Vertical Timeline
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.pipeline-line {
+  position: absolute;
+  left: 7px;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--border-dim) 0%, var(--accent-gold-dim) 50%, var(--border-dim) 100%);
+  opacity: 0.4;
+}
+
+.pipeline-node {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-dim);
+  background: var(--panel-dark);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+
+.pipeline-node-active {
+  border-color: var(--accent-gold) !important;
+  background: var(--accent-gold) !important;
+}
+
+.pipeline-node-done {
+  border-color: var(--signal-bull) !important;
+  background: var(--signal-bull) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UTILITY HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.text-gold { color: var(--accent-gold); }
+.text-dim { color: var(--text-secondary); }
+.text-faint { color: var(--text-tertiary); }
+.bg-void { background: var(--void-black); }
+.bg-panel { background: var(--panel-dark); }
+.bg-elevated { background: var(--panel-elevated); }
+.border-dim { border-color: var(--border-dim); }
+.border-glow { border-color: var(--border-glow); }
+
+/* ── Hover Lift Effect ────────────────────────────────────────── */
+.hover-lift {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-glow) !important;
+}
+
+/* ── Signal Badge Colors ──────────────────────────────────────── */
+.badge-bull {
+  background: var(--signal-bull-bg);
+  color: var(--signal-bull);
+  border: 1px solid rgba(0,214,143,0.2);
+}
+
+.badge-bear {
+  background: var(--signal-bear-bg);
+  color: var(--signal-bear);
+  border: 1px solid rgba(255,107,107,0.2);
+}
+
+.badge-hold {
+  background: rgba(124,141,176,0.08);
+  color: var(--signal-hold);
+  border: 1px solid rgba(124,141,176,0.2);
+}
+
+/* ── Select Dropdown Dark ─────────────────────────────────────── */
+select.input-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7886' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+
+select.input-field option {
+  background: var(--panel-dark);
+  color: var(--text-primary);
+}

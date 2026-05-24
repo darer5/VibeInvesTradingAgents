@@ -10,6 +10,7 @@ import contextlib
 import urllib.request
 import requests
 import requests.utils
+import requests.sessions
 import ssl
 from unittest.mock import patch
 
@@ -82,7 +83,6 @@ def no_proxy_session():
         return opener.open(url, data, timeout)
 
     # 4. Handle SSL compatibility
-    original_ciphers = None
     original_create_default_context = ssl.create_default_context
 
     def patched_create_default_context(*args, **kwargs):
@@ -93,24 +93,39 @@ def no_proxy_session():
             pass
         return ctx
 
+    original_ciphers = None
     if urllib3:
         try:
             original_ciphers = urllib3.util.ssl_.DEFAULT_CIPHERS
-            # Lower security level to handle older servers (SSLV3_ALERT_HANDSHAKE_FAILURE)
-            # This enables support for legacy ciphers and TLS 1.0/1.1 if needed.
             urllib3.util.ssl_.DEFAULT_CIPHERS += ":HIGH:!DH:!aNULL:DEFAULT@SECLEVEL=1"
         except Exception:
             pass
 
-    # 5. Patch everything
+    # 5. Define robust module-level monkey patches to handle direct imports
+    saved_attrs = {}
+    patch_targets = [
+        (urllib.request, "getproxies"),
+        (requests.utils, "getproxies"),
+        (requests.utils, "get_environ_proxies"),
+        (requests.sessions, "get_environ_proxies"),
+    ]
+    
+    for module, attr in patch_targets:
+        if hasattr(module, attr):
+            saved_attrs[(module, attr)] = getattr(module, attr)
+            setattr(module, attr, lambda *args, **kwargs: {})
+
+    # 6. Patch everything
     try:
         with patch("requests.Session.request", new=patched_request), patch(
             "urllib.request.urlopen", new=patched_urlopen
-        ), patch("urllib.request.getproxies", return_value={}), patch(
-            "requests.utils.get_environ_proxies", return_value={}
         ), patch("ssl.create_default_context", new=patched_create_default_context):
             yield
     finally:
+        # Restore robust monkey patches
+        for (module, attr), orig_func in saved_attrs.items():
+            setattr(module, attr, orig_func)
+
         # Restore environment variables
         for var, value in saved_proxies.items():
             os.environ[var] = value

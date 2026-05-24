@@ -10,6 +10,7 @@ REPORT_FIELDS = {
     "news": "news_report",
     "fundamentals": "fundamentals_report",
     "policy": "policy_report",
+    "macro_financial": "macro_financial_report",
     "hot_money": "hot_money_report",
     "lockup": "lockup_report",
 }
@@ -20,6 +21,7 @@ ANALYST_NAMES = {
     "news": "新闻分析师",
     "fundamentals": "基本面分析师",
     "policy": "政策分析师",
+    "macro_financial": "宏观金融分析师",
     "hot_money": "游资追踪师",
     "lockup": "解禁监控师",
 }

@@ -32,6 +32,7 @@ _ANALYST_SECTIONS = [
     ("news_report", "📰 新闻舆情"),
     ("fundamentals_report", "📋 基本面"),
     ("policy_report", "🏛️ 政策分析"),
+    ("macro_financial_report", "🌐 宏观流动性"),
     ("hot_money_report", "🔥 游资追踪"),
     ("lockup_report", "🔒 解禁/减持"),
     ("fund_manager_report", "👨‍💼 基金经理"),
@@ -55,6 +56,19 @@ def render_report(
     if elapsed is not None:
         m, s = divmod(int(elapsed), 60)
         stats_html = f'<div style="font-family: \'JetBrains Mono\', monospace; font-size:0.8rem; color:#666; letter-spacing:0.1em; margin-top:0.8rem;">COMPLETED IN {m}:{s:02d}</div>'
+
+    # 顶部极高颜值的导航面包屑控制栏（消灭报告页面的死胡同设计）
+    st.markdown(
+        f"""<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; margin-bottom: 0.8rem;">
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 0.76rem; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; font-weight:600;">
+                📂 历史投研档案 / 报告详情 Report View
+            </div>
+            <a href="/?reset=1" target="_self" class="custom-back-btn">
+                <span>↩️ 返回控制台 Back to Dashboard</span>
+            </a>
+        </div>""",
+        unsafe_allow_html=True,
+    )
 
     st.markdown(
         f"""<div class="glass-card animate-in" style="
@@ -124,51 +138,187 @@ margin-top: 0.5rem;
 
     st.markdown("---")
 
-    inv_plan = final_state.get("investment_plan", "")
-    if inv_plan:
-        st.markdown("### 👔 最终投资建议")
-        st.markdown(_strip_think(str(inv_plan)))
-        st.markdown("---")
+    # ── High-Fidelity Custom Grid for drill-down ──────────────────────────────
+    is_fund = "fund_manager_report" in final_state or "fund_performance_report" in final_state
+    
+    if is_fund:
+        analyst_stages = [
+            ("fund_manager", "基金经理", "fund_manager_report"),
+            ("fund_performance", "业绩表现", "fund_performance_report"),
+            ("fund_portfolio", "持仓穿透", "fund_portfolio_report"),
+        ]
+        post_stages = [
+            ("quality_gate", "质量门控", "data_quality_summary"),
+            ("trader", "交易决策", "trader_investment_decision"),
+            ("risk", "风控评估", "risk_debate_state"),
+            ("pm", "最终决策", "investment_plan"),
+        ]
+    else:
+        analyst_stages = [
+            ("market", "技术分析", "market_report"),
+            ("social", "舆情情绪", "sentiment_report"),
+            ("news", "新闻舆情", "news_report"),
+            ("fundamentals", "基本面", "fundamentals_report"),
+            ("policy", "政策分析", "policy_report"),
+            ("macro_financial", "宏观流动性", "macro_financial_report"),
+            ("hot_money", "游资追踪", "hot_money_report"),
+            ("lockup", "解禁监控", "lockup_report"),
+        ]
+        post_stages = [
+            ("quality_gate", "质量门控", "data_quality_summary"),
+            ("debate", "多空辩论", "investment_debate_state"),
+            ("trader", "交易决策", "trader_investment_decision"),
+            ("risk", "风控评估", "risk_debate_state"),
+            ("pm", "最终决策", "investment_plan"),
+        ]
 
-    st.markdown("### 📊 分析师报告")
+    # Render Core Analyst Cluster using JS trigger cards
+    st.markdown(
+        '<div style="margin: 0.5rem 0 0.8rem; font-family: \'Space Grotesk\', sans-serif; font-size: 0.72rem; color: var(--text-dim); letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600;">Core Analyst Cluster</div>',
+        unsafe_allow_html=True,
+    )
+    
+    analyst_htmls = []
+    for stage_id, name, key in analyst_stages:
+        has_data = bool(final_state.get(key))
+        status = "done" if has_data else "pending"
+        selected_class = "selected" if stage_id == "pm" else ""
+        
+        analyst_htmls.append(
+            f"""<a href="javascript:void(0);" target="_self" onclick="switchDrilldownStage('{stage_id}')" id="node-card-{stage_id}" class="custom-analyst-card status-{status} {selected_class}">
+                <div class="status-dot"></div>
+                <div class="card-title">{name}</div>
+            </a>"""
+        )
+    st.markdown(
+        f'<div class="custom-analyst-grid">{"".join(analyst_htmls)}</div>',
+        unsafe_allow_html=True,
+    )
 
-    for key, title in _ANALYST_SECTIONS:
+    # Render Synthesis & Validation using JS trigger cards
+    st.markdown(
+        '<div style="margin: 1.8rem 0 0.8rem; font-family: \'Space Grotesk\', sans-serif; font-size: 0.72rem; color: var(--text-dim); letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600;">Synthesis & Validation</div>',
+        unsafe_allow_html=True,
+    )
+    
+    post_htmls = []
+    for stage_id, name, key in post_stages:
+        has_data = bool(final_state.get(key))
+        status = "done" if has_data else "pending"
+        selected_class = "selected" if stage_id == "pm" else ""
+        
+        post_htmls.append(
+            f"""<a href="javascript:void(0);" target="_self" onclick="switchDrilldownStage('{stage_id}')" id="node-card-{stage_id}" class="custom-analyst-card status-{status} {selected_class}">
+                <div class="status-dot"></div>
+                <div class="card-title">{name}</div>
+            </a>"""
+        )
+    
+    st.markdown(
+        f'<div class="{"custom-post-grid" if len(post_stages) == 5 else "custom-analyst-grid"}">{"".join(post_htmls)}</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("---")
+
+    # ── Render Drill-down Report detail panels (One-time render for Zero-Delay Switch) ──────────────────
+    all_stages = analyst_stages + post_stages
+    
+    for stage_id, name, key in all_stages:
         content = final_state.get(key, "")
+        active_class = "active" if stage_id == "pm" else ""
+        
+        # Open wrap panel
+        st.markdown(f'<div id="report-card-{stage_id}" class="custom-drilldown-card {active_class}">', unsafe_allow_html=True)
+        
         if not content:
-            continue
-        with st.expander(title, expanded=False):
-            st.markdown(_strip_think(str(content)))
-
-    debate = final_state.get("investment_debate_state")
-    if debate and isinstance(debate, dict):
-        st.markdown("### ⚔️ 多空辩论")
-        tab_bull, tab_bear, tab_judge = st.tabs(["多方", "空方", "研究经理"])
-        with tab_bull:
-            st.markdown(_strip_think(debate.get("bull_history", "") or "无数据"))
-        with tab_bear:
-            st.markdown(_strip_think(debate.get("bear_history", "") or "无数据"))
-        with tab_judge:
-            st.markdown(_strip_think(debate.get("judge_decision", "") or "无数据"))
-
-    trader_decision = final_state.get("trader_investment_decision", "")
-    if trader_decision:
-        with st.expander("💹 交易员决策", expanded=False):
-            st.markdown(_strip_think(str(trader_decision)))
-
-    risk = final_state.get("risk_debate_state")
-    if risk and isinstance(risk, dict):
-        st.markdown("### 🛡️ 风控评估")
-        tab_agg, tab_con, tab_neu, tab_rj = st.tabs(["激进", "保守", "中性", "风控决策"])
-        with tab_agg:
-            st.markdown(_strip_think(risk.get("aggressive_history", "") or "无数据"))
-        with tab_con:
-            st.markdown(_strip_think(risk.get("conservative_history", "") or "无数据"))
-        with tab_neu:
-            st.markdown(_strip_think(risk.get("neutral_history", "") or "无数据"))
-        with tab_rj:
-            st.markdown(_strip_think(risk.get("judge_decision", "") or "无数据"))
-
-    dqs = final_state.get("data_quality_summary", "")
-    if dqs:
-        with st.expander("✅ 数据质量", expanded=False):
-            st.markdown(str(dqs))
+            st.markdown(
+                f"""<div class="glass-card" style="padding: 2.5rem 1.5rem !important; border-color: rgba(255,255,255,0.03) !important;">
+                    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight:600; color:var(--text-dim);">
+                        📭 智能体 [{name}] 在本次分析中未生成报告。
+                    </div>
+                </div>""",
+                unsafe_allow_html=True
+            )
+        else:
+            st.markdown(
+                f"""<div style="
+                    font-family: 'Space Grotesk', sans-serif; 
+                    font-size: 1.3rem; 
+                    font-weight: 700; 
+                    color: #fff;
+                    margin-bottom: 1.2rem;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.6rem;
+                ">
+                    <span style="display:inline-block; width:4px; height:18px; background:linear-gradient(to bottom, var(--primary-orange), #ff8c42); border-radius:2px;"></span>
+                    {name} 研报追踪
+                </div>""",
+                unsafe_allow_html=True
+            )
+            
+            # Special structured rendering for debate/risk etc. using HTML Tab markup operated via JS
+            if stage_id == "debate":
+                st.markdown(
+                    f"""<div class="custom-tab-container">
+                        <div class="custom-tab-header">
+                            <button class="custom-tab-btn active" onclick="switchSubTab(event, 'debate', 'bull')">🔥 多方论证</button>
+                            <button class="custom-tab-btn" onclick="switchSubTab(event, 'debate', 'bear')">❄️ 空方辩驳</button>
+                            <button class="custom-tab-btn" onclick="switchSubTab(event, 'debate', 'judge')">👔 研究经理终审</button>
+                        </div>
+                        
+                        <div class="custom-tab-content active" id="debate-content-bull">
+                            {_strip_think(content.get("bull_history", "") or "无数据")}
+                        </div>
+                        <div class="custom-tab-content" id="debate-content-bear">
+                            {_strip_think(content.get("bear_history", "") or "无数据")}
+                        </div>
+                        <div class="custom-tab-content" id="debate-content-judge">
+                            {_strip_think(content.get("judge_decision", "") or "无数据")}
+                        </div>
+                    </div>""",
+                    unsafe_allow_html=True
+                )
+                    
+            elif stage_id == "risk":
+                st.markdown(
+                    f"""<div class="custom-tab-container">
+                        <div class="custom-tab-header">
+                            <button class="custom-tab-btn active" onclick="switchSubTab(event, 'risk', 'agg')">🔥 激进风控</button>
+                            <button class="custom-tab-btn" onclick="switchSubTab(event, 'risk', 'con')">❄️ 保守风控</button>
+                            <button class="custom-tab-btn" onclick="switchSubTab(event, 'risk', 'neu')">⚖️ 中性风控</button>
+                            <button class="custom-tab-btn" onclick="switchSubTab(event, 'risk', 'rj')">🛡️ 终审风控决策</button>
+                        </div>
+                        
+                        <div class="custom-tab-content active" id="risk-content-agg">
+                            {_strip_think(content.get("aggressive_history", "") or "无数据")}
+                        </div>
+                        <div class="custom-tab-content" id="risk-content-con">
+                            {_strip_think(content.get("conservative_history", "") or "无数据")}
+                        </div>
+                        <div class="custom-tab-content" id="risk-content-neu">
+                            {_strip_think(content.get("neutral_history", "") or "无数据")}
+                        </div>
+                        <div class="custom-tab-content" id="risk-content-rj">
+                            {_strip_think(content.get("judge_decision", "") or "无数据")}
+                        </div>
+                    </div>""",
+                    unsafe_allow_html=True
+                )
+            
+            else:
+                # Ordinary markdown reports
+                st.markdown(
+                    f"""<div class="glass-card animate-in" style="
+                        padding: 2.2rem !important;
+                        border-color: rgba(255, 107, 0, 0.12) !important;
+                        box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 20px rgba(255, 107, 0, 0.03) !important;
+                    ">
+                        {_strip_think(str(content))}
+                    </div>""",
+                    unsafe_allow_html=True
+                )
+                
+        # Close wrap panel
+        st.markdown('</div>', unsafe_allow_html=True)
