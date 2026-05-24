@@ -10,7 +10,7 @@
   <a href="https://github.com/darer5/VibeInvesTradingAgents/network/members"><img alt="Forks" src="https://img.shields.io/github/forks/darer5/VibeInvesTradingAgents?style=for-the-badge&logo=git&color=388E3C"/></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge&logo=apache"/></a>
   <a href="./CHANGES_FROM_UPSTREAM.md"><img alt="改动记录" src="https://img.shields.io/badge/改动记录-CHANGES-E65100?style=for-the-badge&logo=gitkraken"/></a>
-  <a href="#-streamlit-web-交互与-pdf-导出"><img alt="Web UI" src="https://img.shields.io/badge/Streamlit-Web_UI-FF4B4B?style=for-the-badge&logo=streamlit"/></a>
+  <a href="#-web-极客终端与-pdf-研报导出"><img alt="Web UI" src="https://img.shields.io/badge/Vite_React-Web_UI-007ACC?style=for-the-badge&logo=react"/></a>
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 - [📊 高阶信号数据层 & 本地自缓存](#-高阶信号数据层--本地自缓存)
 - [🚀 快速开始](#-快速开始)
 - [🤖 多 LLM 供应商精细化配置 (.env)](#-多-llm-供应商精细化配置-env)
-- [🖥️ Streamlit Web 交互与 PDF 导出](#️-streamlit-web-交互与-pdf-导出)
+- [🖥️ Web 极客终端与 PDF 研报导出](#️-web-极客终端与-pdf-研报导出)
 - [🤝 致谢与声明](#-致谢与声明)
 
 ---
@@ -197,7 +197,7 @@ cd VibeInvesTradingAgents
 python -m venv .venv
 source .venv/bin/activate  # macOS/Linux
 
-# 以可编辑模式安装 (将自动下载 streamlit, fpdf2, mootdx 等全部依赖)
+# 以可编辑模式安装 (将自动下载 fpdf2, mootdx 等全部核心依赖)
 pip install -e .
 ```
 
@@ -326,13 +326,13 @@ MINIMAX_API_KEY="您的 MiniMax API 秘钥"
 
 ---
 
-## 🖥️ 双核 Web 终端：Vite React SPA 客户端 (强烈推荐 ⭐) 与 Streamlit 经典端
+## 🖥️ Web 极客终端与 PDF 研报导出：Vite React SPA 客户端 (强烈推荐 ⭐)
 
-本项目专为不习惯使用命令行的用户，开发了**两套**风格不同、各具特色的 Web 交互界面。特别是近期重磅推出的 **Vite React SPA 极致客户端**，在美学与功能性上实现了史诗级的质变。
+本项目专为不习惯使用命令行的用户，开发了极具视觉震撼力与精美动效的 Web 交互界面：**Vite React SPA 极致客户端**。在美学设计与功能性上实现了史诗级的质变。
 
 ---
 
-### 🏆 核心推荐：Vite + React 极致暖石暗色极客客户端 (`web-spa`)
+### 🏆 视觉巅峰：Vite + React 极致暖石暗色极客客户端 (`web-spa`)
 
 我们遵循 Steve Jobs 式体验直觉与 Dieter Rams 的功能纯粹主义，完全抛弃了市面上千篇一律的 "AI slop" 廉价模板风格，为其量身打造了 **石墨暖石极客终端系统 (Stone-Warm & Tactical Terminal)**。
 
@@ -363,31 +363,11 @@ npm run dev
 
 ---
 
-### 🎨 经典伴侣：Streamlit 可视化操作面板 (`web`)
+### 📄 独立底层组件：CJK 中文字体免配置 PDF 导出引擎
 
-为经典的多线程流式操作和中文字体自检测 CJK PDF 导出特化而保留的可视化面板。
-
-#### 🚀 启动经典端：
-
-在激活虚拟环境后，在终端中直接运行：
-
-```bash
-tradingagents-web
-```
-
-系统将自动启动后台线程，并在您的默认浏览器中弹出 `http://localhost:8501`。
-
-<p align="center">
-  <img src="./assets/web-ui-welcome.png" alt="VibeInvesTradingAgents Web UI" width="90%"/>
-</p>
-
-### 2. Web 端核心设计
-
-*   **🎮 12 阶段流式进度面板 (Live Stream Progress)**：采用多线程隔离技术，在右侧实时流式打印 12 阶段状态机（技术分析 ──▶ 质量门控 ──▶ 多空辩论 ──▶ 最终决策）的执行进度，并附带动态色彩勋章。
-*   **📂 历史日志深度追溯**：后台自动将历史生成的分析报告以 JSON 日志形式存储于 `~/.tradingagents/logs/` 下。用户可在左侧侧边栏中一键检索并查看过往的所有分析记录。
-*   **📄 CJK 中文字体免配置 PDF 导出**：
-    *   内置 `fpdf2` 强力 PDF 引擎。
-    *   **核心痛点解决**：PDF 导出库默认不支持中文字符，直接生成会产生大面积乱码（方框）。我们的 PDF Exporter 具备**系统 CJK 字体自检测**机制，会自动扫描宿主机（macOS, Linux, Windows）中可用的中文字体并进行自注册，实现一键生成排版极佳的**中文投资研究报告 PDF 文件**。
+项目在底层 (`web/pdf_export.py`) 完美保留了不依赖 Streamlit 经典端的高独立性 **PDF 研报导出模块**：
+*   **内置 `fpdf2` 强力排版引擎**：可供 CLI、API 后端无缝进行离线高保真研报排版。
+*   **系统 CJK 字体自检测**：PDF 导出库默认不支持中文字符，直接生成会产生大面积方框乱码。本模块具备**系统 CJK 字体自检测**机制，会自动扫描宿主机（macOS, Linux, Windows）中可用的中文字体并进行自注册，一键生成排版极佳的**中文投资研究报告 PDF 文件**。
 
 ---
 

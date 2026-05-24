@@ -27,7 +27,6 @@ dependencies = [
     "stockstats>=0.6.5",
     "typing-extensions>=4.14.0",
     "yfinance>=0.2.63",
-    "streamlit>=1.45.0",
     "fpdf2>=2.8.0",
     "python-dotenv>=1.1.0",
     "xalpha>=0.10.1",
@@ -44,7 +43,6 @@ OriginalFork = "https://github.com/simonlin1212/tradingagents-astock"
 
 [project.scripts]
 tradingagents = "cli.main:app"
-tradingagents-web = "web.launch:main"
 tradingagents-api = "web.launch_api:main"
 
 [tool.setuptools.packages.find]
